@@ -35,6 +35,9 @@ export function LandingHeader(): JSX.Element {
           <a href="#workflow" class="landing-nav-link">
             WORKFLOW
           </a>
+          <a href="#principles" class="landing-nav-link">
+            PRINCIPLES
+          </a>
           <a
             href="https://github.com/MiguelAngel861/BareDo"
             target="_blank"

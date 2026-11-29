@@ -55,6 +55,8 @@ describe('LandingPage component', () => {
       screen.getByRole('heading', { name: /BUILT TO STAY OUT OF YOUR WAY/i })
     ).toBeInTheDocument();
     expect(screen.getByText('04 / 04 · PRINCIPLES')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PRINCIPLES' })).toHaveAttribute('href', '#principles');
+    expect(document.getElementById('principles')).toBeInTheDocument();
   });
 
   it('renders clean BareDo task demo without fake telemetry and supports task toggle', () => {

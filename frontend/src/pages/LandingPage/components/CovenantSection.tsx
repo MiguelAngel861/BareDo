@@ -2,7 +2,11 @@ import type { JSX } from 'preact';
 
 export function CovenantSection(): JSX.Element {
   return (
-    <section class="landing-section landing-covenant-section" aria-labelledby="covenant-title">
+    <section
+      id="principles"
+      class="landing-section landing-covenant-section"
+      aria-labelledby="covenant-title"
+    >
       <div class="landing-covenant-box">
         <span class="landing-section-index">04 / 04 · PRINCIPLES</span>
         <div class="landing-covenant-header">
