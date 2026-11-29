@@ -21,6 +21,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     items: [
       { keys: ['J', '↓'], desc: 'Select next task in list', actionTag: 'CYCLE' },
       { keys: ['K', '↑'], desc: 'Select previous task in list', actionTag: 'CYCLE' },
+      { keys: ['H', 'L'], desc: 'Previous / next page when paginated', actionTag: 'PAGES' },
       { keys: ['Enter'], desc: 'Open full preview & details for focused task' },
       { keys: ['/'], desc: 'Focus global search bar', actionTag: 'SEARCH' },
     ],
@@ -41,9 +42,11 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     category: 'Global & System Commands',
     items: [
+      { keys: ['T'], desc: 'Open Manage Tags modal (J/K, E, D, C inside)' },
+      { keys: ['Shift', 'T'], desc: 'Open Trash bin (J/K, R restore, D purge)' },
       { keys: ['Ctrl', 'K'], desc: 'Open tactical Command Palette', actionTag: 'PALETTE' },
       { keys: ['?'], desc: 'Display this keyboard reference cheat-sheet' },
-      { keys: ['Esc'], desc: 'Dismiss any open modal, preview or palette' },
+      { keys: ['Esc'], desc: 'Dismiss topmost modal, dropdown or palette' },
     ],
   },
 ];

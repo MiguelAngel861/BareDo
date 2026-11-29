@@ -51,8 +51,14 @@
   transition: border-color 0.15s ease;
 }
 
-.trash-item-row:hover {
+.trash-item-row:hover,
+.trash-item-row--selected {
   border-color: var(--text);
+}
+
+.trash-item-row--selected {
+  background: var(--bg);
+  box-shadow: inset 4px 0 0 0 var(--text);
 }
 
 .trash-item-info {

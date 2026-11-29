@@ -18,6 +18,7 @@ import {
 } from '@/slices/tags/index.ts';
 import {
   cancelDeleteTask,
+  changePage,
   closeShortcutHelpModal,
   deletingTaskSignal,
   executeDeleteTask,
@@ -91,9 +92,13 @@ export function HomePage() {
     return () => window.removeEventListener('server-ready', handleServerReady);
   }, []);
 
-  // Global Keyboard shortcuts listener (Vim-style J/K, X, Enter, E, D, C, ?)
+  // Global Keyboard shortcuts listener (Vim-style J/K/H/L, X, Enter, E, D, C, T, Shift+T, ?)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
       // 1. Ignore if typing in text fields
       const target = e.target as HTMLElement | null;
       const tagName = target?.tagName?.toLowerCase();
@@ -121,19 +126,46 @@ export function HomePage() {
         return;
       }
 
-      const activeTask = tasksSignal.value.find((t) => t.task_id === selectedTaskIdSignal.value);
+      // Let Enter/Space activate focused interactive controls natively
+      const role = target?.getAttribute?.('role');
+      const isInteractiveControl =
+        tagName === 'button' || tagName === 'a' || role === 'button' || role === 'option';
+      if (isInteractiveControl && (e.key === 'Enter' || e.key === ' ')) {
+        return;
+      }
 
-      switch (e.key) {
+      const activeTask = tasksSignal.value.find((t) => t.task_id === selectedTaskIdSignal.value);
+      const key = e.key.toLowerCase();
+
+      switch (key) {
         case 'j':
-        case 'ArrowDown': {
+        case 'arrowdown': {
           e.preventDefault();
           selectNextTask();
           break;
         }
         case 'k':
-        case 'ArrowUp': {
+        case 'arrowup': {
           e.preventDefault();
           selectPrevTask();
+          break;
+        }
+        case 'h':
+        case 'arrowleft': {
+          const meta = paginationSignal.value;
+          if (meta.has_prev) {
+            e.preventDefault();
+            changePage(meta.page - 1);
+          }
+          break;
+        }
+        case 'l':
+        case 'arrowright': {
+          const meta = paginationSignal.value;
+          if (meta.has_next) {
+            e.preventDefault();
+            changePage(meta.page + 1);
+          }
           break;
         }
         case 'x':
@@ -153,15 +185,14 @@ export function HomePage() {
           }
           break;
         }
-        case 'Enter': {
+        case 'enter': {
           if (activeTask) {
             e.preventDefault();
             openViewModal(activeTask);
           }
           break;
         }
-        case 'e':
-        case 'E': {
+        case 'e': {
           if (activeTask) {
             e.preventDefault();
             openEditModal(activeTask);
@@ -169,17 +200,26 @@ export function HomePage() {
           break;
         }
         case 'd':
-        case 'Delete': {
+        case 'delete': {
           if (activeTask) {
             e.preventDefault();
             requestDeleteTask(activeTask);
           }
           break;
         }
-        case 'c':
-        case 'C': {
+        case 'c': {
           e.preventDefault();
           openCreateModal();
+          break;
+        }
+        case 't': {
+          e.preventDefault();
+          // Use shiftKey explicitly so Caps Lock never swaps Trash and Manage Tags
+          if (e.shiftKey) {
+            openTrashModal();
+          } else {
+            openManageTagsModal();
+          }
           break;
         }
         case '?': {
@@ -264,7 +304,7 @@ export function HomePage() {
                 variant="ghost"
                 size="md"
                 onClick={() => openTrashModal()}
-                title="View discarded tasks"
+                title="View discarded tasks (Shift+T)"
               >
                 TRASH ({trashCount})
               </Button>
@@ -274,6 +314,7 @@ export function HomePage() {
                 variant="ghost"
                 size="md"
                 onClick={() => openManageTagsModal()}
+                title="Manage tags (T)"
               >
                 MANAGE TAGS
               </Button>

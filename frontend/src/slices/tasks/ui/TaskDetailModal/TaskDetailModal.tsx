@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'preact/hooks';
 import { Badge, Button, PopoutModal, showToast, TagChip } from '@/shared/ui/index.ts';
 import {
   getPriorityBadgeVariant,
@@ -56,6 +57,54 @@ function formatDateTime(dateStr?: string | null): string {
 
 export function TaskDetailModal() {
   const task = viewingTaskSignal.value;
+
+  useLayoutEffect(() => {
+    if (!task) {
+      return;
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const tagName = target?.tagName?.toLowerCase();
+      if (
+        target?.isContentEditable ||
+        tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select'
+      ) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+
+      if (key === 'e') {
+        e.preventDefault();
+        openEditModal(task);
+      } else if (key === 'x') {
+        e.preventDefault();
+        toggleTaskComplete(task)
+          .then((isCompleted) => {
+            showToast(
+              isCompleted ? 'Task marked as completed' : 'Task marked as pending',
+              'success'
+            );
+          })
+          .catch(() => {
+            showToast('Failed to update status', 'error');
+          });
+      } else if (key === 'd' || key === 'delete') {
+        e.preventDefault();
+        closeViewModal();
+        requestDeleteTask(task);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [task]);
 
   if (!task) {
     return null;

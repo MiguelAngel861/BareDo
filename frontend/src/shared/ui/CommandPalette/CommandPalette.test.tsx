@@ -75,4 +75,19 @@ describe('CommandPalette component', () => {
     fireEvent.click(closeBtn);
     expect(isCommandPaletteOpenSignal.value).toBe(false);
   });
+
+  it('includes Open trash bin and navigates with Ctrl+J / Ctrl+P', () => {
+    openCommandPalette();
+    render(<CommandPalette />);
+
+    expect(screen.getByText('Open trash bin')).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText('Type a command or search tasks...');
+    fireEvent.keyDown(input, { key: 'j', ctrlKey: true });
+    const options = screen.getAllByRole('option');
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(input, { key: 'p', ctrlKey: true });
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+  });
 });

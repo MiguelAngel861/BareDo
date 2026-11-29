@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button } from '@/shared/ui/Button/index.ts';
 import { BaseModal } from '@/shared/ui/Modal/index.ts';
 import { prioritiesSignal } from '@/slices/priorities/priorities.state.ts';
@@ -6,6 +6,7 @@ import { openManageTagsModal, tagsSignal } from '@/slices/tags/index.ts';
 import {
   openCreateModal,
   openShortcutHelpModal,
+  openTrashModal,
   openViewModal,
   selectedTaskIdSignal,
   setFilter,
@@ -32,6 +33,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Keyboard shortcut listener for Ctrl+K / Cmd+K
   useEffect(() => {
@@ -46,15 +48,12 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [prioritiesSignal.value, tagsSignal.value, tasksSignal.value]);
 
-  // Autofocus input on open and reset query
-  useEffect(() => {
+  // Reset query and selection synchronously on open
+  useLayoutEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      const frameId = requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-      return () => cancelAnimationFrame(frameId);
+      inputRef.current?.focus();
     }
   }, [isOpen]);
 
@@ -100,7 +99,16 @@ export function CommandPalette() {
         category: 'Quick Actions',
         label: 'Manage tags (rename or delete)',
         icon: '#',
+        badge: 'T',
         perform: () => openManageTagsModal(),
+      },
+      {
+        id: 'action-open-trash',
+        category: 'Quick Actions',
+        label: 'Open trash bin',
+        icon: '×',
+        badge: 'SHIFT+T',
+        perform: () => openTrashModal(),
       },
       {
         id: 'action-shortcuts-help',
@@ -170,19 +178,28 @@ export function CommandPalette() {
     }
   }, [filteredCommands.length, selectedIndex]);
 
+  useEffect(() => {
+    if (isOpen) {
+      listRef.current
+        ?.querySelector('.command-palette-item--active')
+        ?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [isOpen, selectedIndex]);
+
   const executeCommand = (cmd: CommandOption) => {
     closeCommandPalette();
     cmd.perform();
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
+    const key = e.key.toLowerCase();
+    if (key === 'arrowdown' || (e.ctrlKey && (key === 'j' || key === 'n'))) {
       e.preventDefault();
       setSelectedIndex((prev) => (prev + 1 >= filteredCommands.length ? 0 : prev + 1));
-    } else if (e.key === 'ArrowUp') {
+    } else if (key === 'arrowup' || (e.ctrlKey && key === 'p')) {
       e.preventDefault();
       setSelectedIndex((prev) => (prev <= 0 ? filteredCommands.length - 1 : prev - 1));
-    } else if (e.key === 'Enter') {
+    } else if (key === 'enter') {
       e.preventDefault();
       const selected = filteredCommands[selectedIndex];
       if (selected) {
@@ -204,6 +221,7 @@ export function CommandPalette() {
           <input
             ref={inputRef}
             type="text"
+            data-autofocus="true"
             class="command-palette-input"
             placeholder="Type a command or search tasks..."
             value={query}
@@ -223,7 +241,13 @@ export function CommandPalette() {
           </Button>
         </div>
 
-        <div id="command-palette-results" class="command-palette-list" role="listbox" tabIndex={-1}>
+        <div
+          ref={listRef}
+          id="command-palette-results"
+          class="command-palette-list"
+          role="listbox"
+          tabIndex={-1}
+        >
           {filteredCommands.length === 0 ? (
             <div class="command-palette-empty">
               <span class="command-palette-empty-tag">404_NOT_FOUND</span>

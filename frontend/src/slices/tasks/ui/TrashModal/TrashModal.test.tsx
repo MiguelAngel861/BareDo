@@ -128,4 +128,24 @@ describe('TrashModal', () => {
       screen.getByText(/Are you sure you want to permanently delete all 2 items in the trash\?/i)
     ).toBeInTheDocument();
   });
+
+  it('supports j/k selection, r restore, d purge, and keeps TrashModal open when Escape dismisses ConfirmModal', () => {
+    const restoreSpy = vi.spyOn(tasksState, 'restoreTaskAction').mockResolvedValue();
+    render(<TrashModal />);
+
+    // Move to second task (also works with Caps Lock uppercase J/K) and restore with 'r'
+    fireEvent.keyDown(window, { key: 'J' });
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(restoreSpy).toHaveBeenCalledWith(mockTrashedTasks[1]);
+
+    // Move back to first task and press 'd' to open purge confirmation
+    fireEvent.keyDown(window, { key: 'K' });
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(tasksState.permanentDeletingTaskSignal.value).toEqual(mockTrashedTasks[0]);
+
+    // Escape closes only ConfirmModal, not TrashModal
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(tasksState.permanentDeletingTaskSignal.value).toBeNull();
+    expect(tasksState.isTrashModalOpenSignal.value).toBe(true);
+  });
 });

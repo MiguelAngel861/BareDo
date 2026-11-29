@@ -110,4 +110,24 @@ describe('ManageTagsModal', () => {
 
     expect(deleteSpy).toHaveBeenCalledWith(1);
   });
+
+  it('supports j/k/e/d/c keyboard navigation and isolates Escape when editing a tag', () => {
+    render(<ManageTagsModal />);
+
+    // Navigate to second tag (#home) even with Caps Lock uppercase J and start editing with 'e'
+    fireEvent.keyDown(window, { key: 'J' });
+    fireEvent.keyDown(window, { key: 'e' });
+
+    const editInput = screen.getByLabelText('Edit tag home');
+    expect(editInput).toBeInTheDocument();
+
+    // Pressing Escape in inline edit cancels edit without closing ManageTagsModal
+    fireEvent.keyDown(editInput, { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'Edit tag home' })).not.toBeInTheDocument();
+    expect(tagsState.isManageTagsModalOpenSignal.value).toBe(true);
+
+    // Pressing 'c' focuses new tag input
+    fireEvent.keyDown(window, { key: 'c' });
+    expect(document.activeElement).toBe(screen.getByLabelText('New tag name'));
+  });
 });
