@@ -1,62 +1,36 @@
 # BareDo
 
-BareDo is a task manager built around the keyboard. Move through your list with `J` and `K`, create tasks with `C`, edit with `E`, delete with `D`, and search everything with `Ctrl+K`. Checking off a task removes it right away, before the server confirms. If the request fails, the app undoes the change on its own and shows a small alert.
+BareDo is a task manager built around the keyboard. You can navigate, create, edit, filter, and check off tasks without reaching for the mouse. Changes show up right away before the server confirms, and roll back on their own with a small alert if a request fails.
 
-Live at: [https://baredo.lunarblade.qzz.io](https://baredo.lunarblade.qzz.io)
+Try it live at [baredo.lunarblade.qzz.io](https://baredo.lunarblade.qzz.io).
 
 ## Screenshots
 
-| Task Detail | Command Palette |
-|-------------|-----------------|
-| ![](screenshots/task-detail.png) | ![](screenshots/command-palette.png) |
-
 | Dashboard |
 |-----------|
-| ![](screenshots/dashboard.png) |
+| ![Dashboard](screenshots/dashboard.png) |
 
-## Main features
+| Task Detail | Command Palette |
+|-------------|-----------------|
+| ![Task detail](screenshots/task-detail.png) | ![Command palette](screenshots/command-palette.png) |
 
-- Keyboard navigation: `X` or Space to mark or unmark, `Enter` to open details, `?` for the shortcut guide.
-- Command Palette: `Ctrl+K` (or `Cmd+K`) opens a search bar to find tasks, filter by priority or tags, or jump to a task by typing its title.
-- Instant updates: the list updates before the server answers, and rolls back on failure.
+## Features
+
+- Keyboard navigation: move through your list with `J` and `K`, create tasks with `C`, edit with `E`, delete with `D`, mark or unmark with `X` or `Space`, open details with `Enter`, and press `?` anytime for the shortcut guide.
+- Command Palette: `Ctrl+K` (or `Cmd+K`) opens a search bar to find tasks by title, filter by priority or tags, or jump straight to an item.
+- Instant updates: the list updates before the server answers, then rolls back on its own and shows an alert if the request fails.
 - Saved session: if your connection drops, the app picks back up where you left off.
 
 ## Tech stack
 
 - Backend: Python, Flask, SQLAlchemy, Pydantic, JWT, SQLite/PostgreSQL.
 - Frontend: Preact, Vite, TypeScript, Ky, Zod.
-- Testing & linters: 
-  - Backend: Pytest, Cov (testing); Ruff (linter).
-  - Backend: Vitest, Testing Library, Playwright (testing); Biome (linter).
-- Package managers: [uv](https://docs.astral.sh/uv/) (Python), [pnpm](https://pnpm.io/) (Node).
+- Testing and linting: Pytest, Coverage, and Ruff on the backend; Vitest, Testing Library, Playwright, and Biome on the frontend.
+- Package managers: [uv](https://docs.astral.sh/uv/) for Python, [pnpm](https://pnpm.io/) for Node.
 
-## Architecture
+## Getting started
 
-Backend (Flask, layered):
-
-```
-backend/app/
-├── api/v1/        # HTTP routes and Pydantic schemas
-├── services/      # Business logic
-├── repositories/  # Data access (one base + one per domain)
-├── models/        # Database models
-├── core/          # Configuration (DB helpers, extensions, logging, middleware, CORS, pagination)
-├── errors/        # Centralized error handling
-└── utils/         # Shared helpers
-```
-
-Frontend (Preact, organized by slices):
-
-```
-frontend/src/
-├── app/          # Entry point, router, and layout
-├── pages/        # Views 
-├── slices/       # One slice per domain: state, api, schemas, types, and UI
-├── shared/       # Reusable UI components, HTTP client, auth session, and hooks
-└── styles/       # Global CSS tokens and base styles
-```
-
-## Prerequisites
+### Prerequisites
 
 | Tool | Version | Why |
 |---|---|---|
@@ -66,20 +40,20 @@ frontend/src/
 | [pnpm](https://pnpm.io/) | 12.18.0 | Frontend package manager (pinned in `frontend/package.json`) |
 | Docker | recent | Optional, for the Compose setup (uses an external Postgres database) |
 
-## Getting started
-
-Get the code first:
+Clone the repository first:
 
 ```bash
 git clone https://github.com/MiguelAngel861/BareDo.git
 cd BareDo
 ```
 
-BareDo has two parts that run at the same time: a backend (Python) and a frontend (the app in your browser). You'll need two terminal windows, one for each.
+### Local development
 
-### 1. Backend
+BareDo runs as two processes during development: a Python API server and a Vite dev server for the browser. Open two terminals, one for each.
 
-This server stores your tasks and handles logins. Install dependencies, copy the example env file, run the migrations, and start it:
+#### Backend
+
+This server stores your tasks and handles logins. Install dependencies, copy the example env file, apply the migrations, and start it:
 
 ```bash
 cd backend
@@ -89,11 +63,11 @@ uv run python -m flask --app wsgi:app db upgrade head  # creates the schema and 
 uv run python wsgi.py                                  # runs at http://localhost:5000
 ```
 
-Keep this terminal open.
+Leave this terminal running.
 
-### 2. Frontend
+#### Frontend
 
-This is what you interact with in the browser. Open a second terminal:
+In a second terminal, install packages and start the dev server:
 
 ```bash
 cd frontend
@@ -101,35 +75,35 @@ pnpm install
 pnpm dev               # runs at http://localhost:3000
 ```
 
-While developing, the frontend sends API calls to the backend through Vite's proxy, so you don't need to type the full backend address.
+Vite proxies API calls to the backend automatically, so you do not need to configure the backend URL locally.
 
 ### Docker Compose
 
-Compose does not spin up a database container; it expects an external Postgres instance. Copy the root `.env.example` to `.env`, set your secrets and `DATABASE_URL` (use `host.docker.internal` if Postgres runs on your host), then run:
+If you prefer running production builds locally, you can start both services with Compose. It does not spin up a database container: copy the root `.env.example` to `.env`, set your secrets and `DATABASE_URL` pointing to an existing Postgres instance (use `host.docker.internal` if Postgres runs on your host), then run:
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-The backend runs its migrations automatically on startup via `start.sh`, so your schema is ready out of the box.
+The backend runs migrations automatically on startup via `start.sh`. Compose brings up two services:
 
-Here's what each service does:
-
-- api: The Flask backend served by Gunicorn, bound to `127.0.0.1:5000`.
-- frontend: Production build served by Nginx, bound to `127.0.0.1:3000`. It proxies `/api` and `/health` to the backend.
+- `api`: the Flask backend served by Gunicorn on `127.0.0.1:5000`.
+- `frontend`: the production build served by Nginx on `127.0.0.1:3000`, proxying `/api` and `/health` to the backend.
 
 Stop everything with `docker compose down`.
 
 ## API
 
-Base URL: `http://localhost:5000/api/v1` (in production, the backend is only reached through the frontend's Nginx proxy and is not exposed directly).
+Local base URL: `http://localhost:5000/api/v1`. In production, the backend is only reached through the frontend's Nginx proxy and is not exposed directly.
 
-When running the backend locally, the API documents itself using `flask-openapi` and `flask-openapi-swagger`: every route declares its input and output as Pydantic schemas, and those declarations generate an OpenAPI 3.1 spec. That means you can try the whole API from the browser without writing curl: open the Swagger UI at `http://localhost:5000/openapi/swagger`, or read the raw spec at `http://localhost:5000/openapi/openapi.json`. Everything except register, login, and health requires an `Authorization: Bearer <access_token>` header.
+Every route declares its inputs and outputs as Pydantic schemas using `flask-openapi` and `flask-openapi-swagger`, generating an OpenAPI 3.1 spec automatically. While running locally, you can try the whole API from the browser at `http://localhost:5000/openapi/swagger` or read the raw spec at `http://localhost:5000/openapi/openapi.json`.
+
+All routes except register, login, and health require an `Authorization: Bearer <access_token>` header.
 
 ### Authentication
 
-Register and login return a token pair (access + refresh) and the user profile. Passwords must be at least 8 characters and include uppercase, lowercase, a number, and a symbol (`@$!%*?&`). Register is rate-limited to 10 attempts per hour, and login to 5 per minute.
+Register and login return a token pair (access and refresh) along with the user profile. Passwords must be at least 8 characters and include uppercase, lowercase, a number, and a symbol (`@$!%*?&`). Register is rate-limited to 10 attempts per hour, and login to 5 per minute.
 
 ```bash
 # Register
@@ -145,11 +119,41 @@ curl -X POST http://localhost:5000/api/v1/auth/login \
 
 ### Tasks
 
-Lists your tasks with pagination and filters.
+Lists your tasks with pagination and filters:
 
 ```bash
 curl "http://localhost:5000/api/v1/tasks?page=1&per_page=5" \
   -H "Authorization: Bearer <access_token>"
+```
+
+## Architecture
+
+### Backend
+
+Layered Flask application:
+
+```
+backend/app/
+├── api/v1/        # HTTP routes and Pydantic schemas
+├── services/      # Business logic
+├── repositories/  # Data access (one base + one per domain)
+├── models/        # Database models
+├── core/          # Configuration (DB helpers, extensions, logging, middleware, CORS, pagination)
+├── errors/        # Centralized error handling
+└── utils/         # Shared helpers
+```
+
+### Frontend
+
+Preact application organized by feature slices:
+
+```
+frontend/src/
+├── app/          # Entry point, router, and layout
+├── pages/        # Views
+├── slices/       # One slice per domain: state, api, schemas, types, and UI
+├── shared/       # Reusable UI components, HTTP client, auth session, and hooks
+└── styles/       # Global CSS tokens and base styles
 ```
 
 ## Testing
@@ -167,6 +171,8 @@ cd frontend && pnpm test:e2e
 
 ## Useful commands
 
+Run `docker compose` commands from the repo root, `uv` commands from `backend/`, and `pnpm` commands from `frontend/`.
+
 | Command | What it does |
 |---|---|
 | `docker compose up --build` | Start backend and frontend together |
@@ -183,7 +189,7 @@ cd frontend && pnpm test:e2e
 
 ## Environment variables
 
-Backend
+### Backend
 
 | Variable | Description |
 |---|---|
@@ -191,13 +197,13 @@ Backend
 | `SECRET_KEY` | Key for signing Flask session cookies (required in production) |
 | `JWT_SECRET_KEY` | Key for signing login tokens (required in production) |
 | `DATABASE_URL` | Database connection string (optional in dev; defaults to local SQLite) |
-| `CORS_ORIGINS` | Allowed origins for cross-requests, comma-separated (required in production) |
+| `CORS_ORIGINS` | Allowed origins for CORS requests, comma-separated (required in production) |
 | `RATELIMIT_STORAGE_URI` | Storage backend for rate limiting, e.g. `memory://` or Redis (required in production) |
 | `PORT` | Port Gunicorn binds to in Docker (default `5000`) |
 | `MAX_CONTENT_LENGTH` | Optional max request body size in bytes (default `1048576`) |
 | `TEST_DATABASE_URL` | Optional database URL for running `pytest` against Postgres instead of in-memory SQLite |
 
-Frontend
+### Frontend
 
 | Variable | Description |
 |---|---|
