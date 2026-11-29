@@ -347,4 +347,56 @@ describe('tasks.state optimistic updates & rollback', () => {
     expect(toasts.length).toBe(1);
     expect(toasts[0]?.type).toBe('error');
   });
+
+  it('loadTasks does not fetch trash count redundantly and ignores stale responses', async () => {
+    let resolveFirst!: (val: Awaited<ReturnType<typeof tasksApi.list>>) => void;
+    let resolveSecond!: (val: Awaited<ReturnType<typeof tasksApi.list>>) => void;
+
+    vi.spyOn(tasksApi, 'list')
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          })
+      );
+
+    const firstCall = loadTasks();
+    const secondCall = loadTasks();
+
+    resolveSecond({
+      tasks: [{ ...sampleTask, task_id: 'page-3', title: 'Page 3 task' }],
+      meta: {
+        page: 3,
+        per_page: 5,
+        total_pages: 5,
+        total_items: 23,
+        has_prev: true,
+        has_next: true,
+      },
+    });
+    await secondCall;
+
+    resolveFirst({
+      tasks: [{ ...sampleTask, task_id: 'page-2', title: 'Stale page 2 task' }],
+      meta: {
+        page: 2,
+        per_page: 5,
+        total_pages: 5,
+        total_items: 23,
+        has_prev: true,
+        has_next: true,
+      },
+    });
+    await firstCall;
+
+    expect(tasksSignal.value[0]?.task_id).toBe('page-3');
+    expect(paginationSignal.value.page).toBe(3);
+    expect(tasksApi.getTrashCount).not.toHaveBeenCalled();
+  });
 });

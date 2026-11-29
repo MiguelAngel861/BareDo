@@ -166,3 +166,30 @@ def test_list_tasks_invalid_tag_ids_returns_422(client, headers):
     resp = client.get("/api/v1/tasks?tag_ids=abc", headers=headers)
     assert resp.status_code == 422
     assert resp.get_json()["code"] == "VALIDATION_ERROR"
+
+
+def test_list_tasks_avoids_n_plus_one_queries(app, client, auth_headers, make_task):
+    from sqlalchemy import event
+
+    from app.core.extensions import db
+
+    headers, user_id = auth_headers
+    for i in range(5):
+        make_task(user_id, title=f"Task item {i}")
+
+    queries: list[str] = []
+
+    def _on_exec(conn, cursor, statement, params, context, executemany):
+        queries.append(statement)
+
+    with app.app_context():
+        event.listen(db.engine, "before_cursor_execute", _on_exec)
+        try:
+            resp = client.get("/api/v1/tasks?page=1&per_page=5", headers=headers)
+        finally:
+            event.remove(db.engine, "before_cursor_execute", _on_exec)
+
+    assert resp.status_code == 200
+    assert len(resp.get_json()["tasks"]) == 5
+    # count + tasks + selectin(tags) + selectin(subtasks)
+    assert len(queries) <= 4

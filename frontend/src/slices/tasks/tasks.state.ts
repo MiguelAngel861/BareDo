@@ -96,13 +96,18 @@ export function closeShortcutHelpModal(): void {
   isShortcutHelpModalOpenSignal.value = false;
 }
 
+let loadTasksRequestId = 0;
+
 export async function loadTasks(): Promise<void> {
+  const requestId = ++loadTasksRequestId;
   isLoadingTasksSignal.value = true;
   try {
     const res = await tasksApi.list(filtersSignal.value);
+    if (requestId !== loadTasksRequestId) {
+      return;
+    }
     tasksSignal.value = res.tasks;
     paginationSignal.value = res.meta;
-    fetchTrashCount();
     if (res.tasks.length > 0) {
       const stillExists = res.tasks.some(
         (t) => String(t.task_id) === String(selectedTaskIdSignal.value)
@@ -114,9 +119,14 @@ export async function loadTasks(): Promise<void> {
       selectedTaskIdSignal.value = null;
     }
   } catch (err) {
+    if (requestId !== loadTasksRequestId) {
+      return;
+    }
     showToast(getErrorMessage(err, 'No se pudieron cargar las tareas'), 'error');
   } finally {
-    isLoadingTasksSignal.value = false;
+    if (requestId === loadTasksRequestId) {
+      isLoadingTasksSignal.value = false;
+    }
   }
 }
 

@@ -12,7 +12,7 @@ class TagsService(BaseService):
         return TagsRepository
 
     def get_all_user_tags(self, user_id: int) -> Sequence[Tags]:
-        return self._execute_in_transaction(lambda repo: repo.get_all_by_user(user_id=user_id))
+        return self._execute_read(lambda repo: repo.get_all_by_user(user_id=user_id))
 
     def create_tag(self, name: str, user_id: int) -> Tags:
         cleaned_name = name.strip().lower()

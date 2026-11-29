@@ -9,4 +9,4 @@ class PrioritiesService(BaseService):
         return PrioritiesRepository
 
     def get_all_priorities(self) -> list[Priorities]:
-        return self._execute_in_transaction(lambda repo: repo.get_all_ordered())
+        return self._execute_read(lambda repo: repo.get_all_ordered())
