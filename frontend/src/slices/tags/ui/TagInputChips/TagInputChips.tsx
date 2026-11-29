@@ -143,6 +143,7 @@ export function TagInputChips({
     if (e.key === 'Escape') {
       if (isOpen) {
         e.preventDefault();
+        e.stopPropagation();
         setIsOpen(false);
         setHighlightedIndex(-1);
       }

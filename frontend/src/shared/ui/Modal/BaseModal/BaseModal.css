@@ -23,6 +23,10 @@
   overscroll-behavior: contain;
 }
 
+.modal-container:focus {
+  outline: none;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

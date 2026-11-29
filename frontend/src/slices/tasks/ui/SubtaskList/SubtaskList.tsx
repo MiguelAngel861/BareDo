@@ -145,7 +145,7 @@ export function SubtaskList({
       )}
 
       {interactive && (
-        <form class="subtasks-add-form" onSubmit={handleAdd}>
+        <div class="subtasks-add-form">
           <InputField
             id="subtask-add-input"
             type="text"
@@ -161,14 +161,15 @@ export function SubtaskList({
             noMargin={true}
           />
           <Button
-            type="submit"
+            type="button"
             variant="secondary"
             size="sm"
+            onClick={() => handleAdd()}
             disabled={!newTitle.trim() || isAdding}
           >
             Add
           </Button>
-        </form>
+        </div>
       )}
     </section>
   );

@@ -77,4 +77,51 @@ describe('BaseModal', () => {
     unmount();
     expect(document.body.style.overflow).toBe('');
   });
+
+  it('moves focus inside modal and traps Tab / Shift+Tab within modal elements', () => {
+    render(
+      <div>
+        <button type="button">Outside Button</button>
+        <BaseModal isOpen={true} onClose={vi.fn()} title="Trap Modal">
+          <button type="button" data-autofocus="true">
+            First
+          </button>
+          <button type="button">Last</button>
+        </BaseModal>
+      </div>
+    );
+
+    const firstBtn = screen.getByRole('button', { name: 'First' });
+    const lastBtn = screen.getByRole('button', { name: 'Last' });
+
+    expect(document.activeElement).toBe(firstBtn);
+
+    // Shift+Tab from first wraps to last
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(lastBtn);
+
+    // Tab from last wraps to first
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(firstBtn);
+  });
+
+  it('only closes the topmost modal on Escape when modals are stacked', () => {
+    const closeParent = vi.fn();
+    const closeChild = vi.fn();
+
+    render(
+      <>
+        <BaseModal isOpen={true} onClose={closeParent} title="Parent Modal">
+          <p>Parent</p>
+        </BaseModal>
+        <BaseModal isOpen={true} onClose={closeChild} title="Child Modal">
+          <p>Child</p>
+        </BaseModal>
+      </>
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(closeChild).toHaveBeenCalledTimes(1);
+    expect(closeParent).not.toHaveBeenCalled();
+  });
 });
