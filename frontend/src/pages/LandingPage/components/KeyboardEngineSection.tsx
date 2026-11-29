@@ -9,27 +9,26 @@ interface ShortcutCard {
 const SHORTCUTS: ShortcutCard[] = [
   {
     keys: ['J', 'K'],
-    action: 'CURSOR CYCLE',
-    description:
-      'Circular movement across the task queue with instant visual lock. Keep fingers anchored to the home row.',
+    action: 'MOVE THROUGH TASKS',
+    description: 'Step up and down your task list without taking your hands off the keyboard.',
   },
   {
     keys: ['SPACE', 'X'],
-    action: '0MS COMMIT',
+    action: 'INSTANT UPDATES',
     description:
-      'Optimistic UI toggles task completion immediately. Zero waiting for backend response round-trips.',
+      'Mark or unmark a task right away, before the server confirms. If the request fails, the app rolls it back on its own and shows a small alert.',
   },
   {
     keys: ['CTRL', 'K'],
-    action: 'FUZZY PALETTE',
+    action: 'COMMAND PALETTE',
     description:
-      'Instant global search, tag filtering (#tags), and priority switching without touching the mouse.',
+      'Open a search bar from anywhere to find tasks by title, filter by priority or tags, or jump straight to an item.',
   },
   {
     keys: ['C', 'E', 'D'],
-    action: 'INLINE TRIAGE',
+    action: 'QUICK ACTIONS',
     description:
-      'Create new entries [C], edit focused task [E], or delete [D] with keyboard-driven popout modals.',
+      'Create a task with C, edit the selected one with E, open details with Enter, or delete it with D.',
   },
 ];
 
@@ -41,13 +40,13 @@ export function KeyboardEngineSection(): JSX.Element {
       aria-labelledby="shortcuts-title"
     >
       <div class="landing-section-header">
-        <span class="landing-section-index">{'[ 01 / 04 ] // INPUT_PIPELINE'}</span>
+        <span class="landing-section-index">01 / 04 · KEYBOARD</span>
         <h2 id="shortcuts-title" class="landing-section-title">
-          ZERO MOUSE DEPENDENCY.
+          EVERYTHING FROM THE KEYBOARD.
         </h2>
         <p class="landing-section-subhead">
-          Every core operation is wired directly to standard Vim bindings and global keyboard
-          shortcuts.
+          Navigate your list, create or edit tasks, and search everything with simple shortcuts.
+          Press ? anytime to view the shortcut guide.
         </p>
       </div>
 

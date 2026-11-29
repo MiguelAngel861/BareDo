@@ -4,7 +4,7 @@ export function CovenantSection(): JSX.Element {
   return (
     <section class="landing-section landing-covenant-section" aria-labelledby="covenant-title">
       <div class="landing-covenant-box">
-        <span class="landing-section-index">{'[ 04 / 04 ] // ATTENTION_COVENANT'}</span>
+        <span class="landing-section-index">04 / 04 · PRINCIPLES</span>
         <div class="landing-covenant-header">
           <svg
             class="landing-covenant-star"
@@ -21,46 +21,47 @@ export function CovenantSection(): JSX.Element {
             />
           </svg>
           <h2 id="covenant-title" class="landing-covenant-title">
-            A CONTRACT WITH YOUR ATTENTION.
+            BUILT TO STAY OUT OF YOUR WAY.
           </h2>
         </div>
 
         <p class="landing-covenant-statement">
-          We don’t want you spending your day inside BareDo. We want you finishing your work and
-          closing your workstation.
+          Open BareDo, write down what needs doing, check it off when you finish, and close the tab.
+          Managing your list should only take a few seconds.
         </p>
 
         <div class="landing-covenant-points">
           <div class="landing-covenant-point">
             <span class="point-num">01</span>
-            <span class="point-title">ZERO ENGAGEMENT TRAPS</span>
+            <span class="point-title">NO DISTRACTIONS</span>
             <span class="point-desc">
-              No daily streak gamification, no guilt loops, no promotional newsletter blasts.
+              No streaks, no nudges, and no pop-ups competing for your attention.
             </span>
           </div>
           <div class="landing-covenant-point">
             <span class="point-num">02</span>
-            <span class="point-title">PURE TOOLING, NOT A SOCIAL NETWORK</span>
+            <span class="point-title">JUST YOUR TASKS</span>
             <span class="point-desc">
-              Your tasks exist to be completed and cleared, not turned into collaborative
-              bureaucracy.
+              Made for personal work, with priorities, tags, and trash recovery instead of team
+              feeds.
             </span>
           </div>
           <div class="landing-covenant-point">
             <span class="point-num">03</span>
-            <span class="point-title">SUB-MILLISECOND TACTILE SPEED</span>
+            <span class="point-title">FAST BY DEFAULT</span>
             <span class="point-desc">
-              Local signal-driven architecture delivers instantaneous feedback at every keystroke.
+              Lightweight client state updates the screen on every keystroke while syncing with the
+              API in the background.
             </span>
           </div>
         </div>
 
         <div class="landing-covenant-actions">
           <a href="/register" class="app-btn app-btn--primary app-btn--lg">
-            {'OPEN TERMINAL // REGISTER'}
+            CREATE AN ACCOUNT
           </a>
           <a href="/login" class="app-btn app-btn--secondary app-btn--lg">
-            SIGN IN TO EXISTING ACCOUNT
+            SIGN IN
           </a>
         </div>
       </div>

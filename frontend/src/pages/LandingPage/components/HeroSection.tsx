@@ -67,22 +67,22 @@ export function HeroSection(): JSX.Element {
       <div class="landing-hero-content">
         <div class="landing-hero-copy">
           <div class="landing-hero-meta-row">
-            <span class="landing-eyebrow">{'// HIGH-SPEED PRODUCTIVITY CLIENT'}</span>
+            <span class="landing-eyebrow">FAST, SIMPLE TASK MANAGER</span>
           </div>
 
           <h1 id="hero-title" class="landing-hero-title">
-            CUT THE NOISE.
+            BUILT AROUND
             <br />
-            EXECUTE.
+            THE KEYBOARD.
           </h1>
           <p class="landing-hero-subtext">
-            The keyboard-driven productivity client that helps you get things done without touching
-            the mouse.
+            Manage your tasks without reaching for the mouse. Changes show up right away and sync
+            with the server in the background.
           </p>
 
           <div class="landing-hero-actions">
             <a href="/register" class="app-btn app-btn--primary app-btn--lg">
-              <span>{'OPEN TERMINAL // GET STARTED'}</span>
+              <span>GET STARTED</span>
             </a>
             <a
               href="https://github.com/MiguelAngel861/BareDo"
@@ -90,7 +90,7 @@ export function HeroSection(): JSX.Element {
               rel="noopener noreferrer"
               class="app-btn app-btn--secondary app-btn--lg"
             >
-              VIEW GITHUB REPO
+              VIEW ON GITHUB
             </a>
           </div>
         </div>

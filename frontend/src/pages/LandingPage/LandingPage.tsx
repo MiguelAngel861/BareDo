@@ -12,7 +12,7 @@ import {
 import './LandingPage.css';
 
 export function LandingPage(): JSX.Element {
-  useDocumentTitle('BareDo — Cut the Noise. Execute.');
+  useDocumentTitle('BareDo — Keyboard-first task manager');
 
   return (
     <div class="landing-page">

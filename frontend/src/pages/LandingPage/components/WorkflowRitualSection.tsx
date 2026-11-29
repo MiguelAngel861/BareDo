@@ -12,26 +12,26 @@ const RITUAL_STEPS: RitualStep[] = [
   {
     step: '01',
     timestamp: '09:15',
-    title: 'RAPID CAPTURE',
-    actionCode: '[C] // BUFFER_APPEND',
+    title: 'QUICK CAPTURE',
+    actionCode: 'C · NEW TASK',
     description:
-      'Midway through debugging, an urgent subtask appears. Hit [C], type the title, press Enter. Your brain is cleared in 2 seconds without leaving editor focus.',
+      'Something comes up in the middle of work. Press C, type the title, hit Enter, and get right back to what you were doing.',
   },
   {
     step: '02',
     timestamp: '13:40',
-    title: 'HOME-ROW TRIAGE',
-    actionCode: '[J/K] // CYCLE_BUFFER',
+    title: 'SORT AND FILTER',
+    actionCode: 'J / K · CTRL+K',
     description:
-      'Scan your queue with J and K. Filter by #tag in the Command Palette [Ctrl+K]. Edit inline with [E]. Zero mouse interaction, zero friction.',
+      'Walk through your list with J and K, narrow things down by tag or priority in Ctrl+K, and edit any task in place with E.',
   },
   {
     step: '03',
     timestamp: '17:50',
-    title: 'QUEUE CLEARED',
-    actionCode: '[SPACE] // COMMIT_TASK',
+    title: 'WRAP UP',
+    actionCode: 'SPACE · DONE',
     description:
-      'Hit Space on each finished item. Watch tasks clear instantly at 0ms. When the list hits 0 PENDING, your mental RAM is free for the day.',
+      'Press Space or X as you finish each task. Items update right away, and if your connection drops, your session picks back up when you return.',
   },
 ];
 
@@ -43,12 +43,12 @@ export function WorkflowRitualSection(): JSX.Element {
       aria-labelledby="workflow-title"
     >
       <div class="landing-section-header">
-        <span class="landing-section-index">{'[ 03 / 04 ] // WORKFLOW_RITUAL'}</span>
+        <span class="landing-section-index">03 / 04 · WORKFLOW</span>
         <h2 id="workflow-title" class="landing-section-title">
-          THE 3-SECOND RITUAL.
+          HOW IT FITS YOUR DAY.
         </h2>
         <p class="landing-section-subhead">
-          How anyone maintains continuous flow from morning capture to evening shutdown.
+          Capture a task, sort your list, and clear it out without breaking focus.
         </p>
       </div>
 
