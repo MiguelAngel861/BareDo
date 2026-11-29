@@ -1,7 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { tasksSignal } from '@/slices/tasks/tasks.state.ts';
-import type { Task } from '@/slices/tasks/tasks.types.ts';
 import * as tagsState from '../../tags.state.ts';
 import type { Tag } from '../../tags.types.ts';
 import { ManageTagsModal } from './ManageTagsModal.tsx';
@@ -12,27 +10,10 @@ describe('ManageTagsModal', () => {
     { tag_id: 2, name: 'home' },
   ];
 
-  const mockTasks: Partial<Task>[] = [
-    {
-      task_id: '1',
-      title: 'Task 1',
-      tags: [{ tag_id: 1, name: 'work' }],
-    },
-    {
-      task_id: '2',
-      title: 'Task 2',
-      tags: [
-        { tag_id: 1, name: 'work' },
-        { tag_id: 2, name: 'home' },
-      ],
-    },
-  ];
-
   beforeEach(() => {
     vi.restoreAllMocks();
     tagsState.isManageTagsModalOpenSignal.value = true;
     tagsState.tagsSignal.value = [...mockTags];
-    tasksSignal.value = mockTasks as Task[];
   });
 
   it('does not render when modal is closed', () => {
@@ -50,14 +31,12 @@ describe('ManageTagsModal', () => {
     expect(screen.getByText(/No tags created yet/i)).toBeInTheDocument();
   });
 
-  it('renders list of tags with their associated task counts', () => {
+  it('renders list of tags cleanly without misleading per-page counts', () => {
     render(<ManageTagsModal />);
 
     expect(screen.getByText('Manage Tags')).toBeInTheDocument();
     expect(screen.getByText('#work')).toBeInTheDocument();
-    expect(screen.getByText('2 tasks')).toBeInTheDocument();
     expect(screen.getByText('#home')).toBeInTheDocument();
-    expect(screen.getByText('1 task')).toBeInTheDocument();
   });
 
   it('allows adding a new tag from the creation bar', async () => {

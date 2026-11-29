@@ -149,4 +149,38 @@ describe('apiClient', () => {
     await apiClient.get('auth/me').json();
     expect(onServerReady).toHaveBeenCalledTimes(1);
   });
+
+  it('preserves JSON request body when retrying POST after 401 token refresh', async () => {
+    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', validToken);
+    localStorage.setItem('refresh_token', 'rt');
+    configureApiAuth(() => localStorage.getItem('access_token'), vi.fn(), vi.fn(), vi.fn());
+
+    const capturedPostBodies: string[] = [];
+    mockFetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      if (req.url.includes('auth/refresh')) {
+        return new Response(JSON.stringify({ access_token: 'new-at', refresh_token: 'new-rt' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      const bodyText = await req.clone().text();
+      capturedPostBodies.push(bodyText);
+      if (capturedPostBodies.length === 1) {
+        return new Response(null, { status: 401 });
+      }
+      return new Response(JSON.stringify({ task_id: 1, title: 'Saved task' }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+
+    const result = await apiClient
+      .post('tasks', { json: { title: 'Saved task' } })
+      .json<{ task_id: number; title: string }>();
+
+    expect(result).toEqual({ task_id: 1, title: 'Saved task' });
+    expect(capturedPostBodies).toEqual(['{"title":"Saved task"}', '{"title":"Saved task"}']);
+  });
 });

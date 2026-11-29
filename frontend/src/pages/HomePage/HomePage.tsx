@@ -75,21 +75,20 @@ export function HomePage() {
   };
 
   useEffect(() => {
-    if (authSignal.value.user) {
-      loadTasks();
-      fetchPriorities();
-      fetchTags();
-      fetchTrashCount();
-    }
-
-    const handleServerReady = () => {
+    const loadAll = () => {
       loadTasks();
       fetchPriorities();
       fetchTags();
       fetchTrashCount();
     };
-    window.addEventListener('server-ready', handleServerReady, { once: true });
-    return () => window.removeEventListener('server-ready', handleServerReady);
+
+    if (authSignal.value.user) {
+      loadAll();
+      return;
+    }
+
+    window.addEventListener('server-ready', loadAll, { once: true });
+    return () => window.removeEventListener('server-ready', loadAll);
   }, []);
 
   // Global Keyboard shortcuts listener (Vim-style J/K/H/L, X, Enter, E, D, C, T, Shift+T, ?)

@@ -100,7 +100,7 @@ export const apiClient = ky.create({
       },
     ],
     afterResponse: [
-      async ({ request, response, retryCount }) => {
+      async ({ request, options, response, retryCount }) => {
         if (response.ok && customOnServerReady) {
           customOnServerReady();
         }
@@ -115,10 +115,11 @@ export const apiClient = ky.create({
               headers.set('Authorization', `Bearer ${newToken}`);
             }
 
-            // Reintenta la petición original con el token nuevo, sin hooks de auth para evitar loop
+            // Reintenta la petición original con el token nuevo y el mismo body, sin hooks de auth para evitar loop
             const retryResponse = await ky(String(request.url), {
               method: request.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
               headers,
+              ...(options.body !== undefined ? { body: options.body } : {}),
               timeout: 10000,
               retry: { limit: 0 },
               throwHttpErrors: false,

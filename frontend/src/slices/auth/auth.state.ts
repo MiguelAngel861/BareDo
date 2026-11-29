@@ -46,7 +46,10 @@ export const authSignal = signal<AuthState>({
   isLoading: hasToken(), // Si tiene token, carga su perfil de usuario
 });
 
+let serverReadyEmitted = false;
+
 export function logout(): void {
+  serverReadyEmitted = false;
   clear();
   authSignal.value = {
     token: null,
@@ -75,7 +78,8 @@ configureApiAuth(
     };
   },
   () => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !serverReadyEmitted) {
+      serverReadyEmitted = true;
       window.dispatchEvent(new CustomEvent('server-ready'));
     }
   }

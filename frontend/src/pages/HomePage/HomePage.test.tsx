@@ -107,12 +107,14 @@ describe('HomePage component', () => {
     isShortcutHelpModalOpenSignal.value = false;
   });
 
-  it('triggers initial data loads on mount', () => {
+  it('triggers initial data loads once on mount even if server-ready fires afterwards', () => {
     render(
       <LocationProvider>
         <HomePage />
       </LocationProvider>
     );
+
+    window.dispatchEvent(new CustomEvent('server-ready'));
 
     expect(loadTasks).toHaveBeenCalledTimes(1);
     expect(fetchPriorities).toHaveBeenCalledTimes(1);
@@ -121,7 +123,7 @@ describe('HomePage component', () => {
     expect(document.title).toBe('Tasks — BareDo');
   });
 
-  it('does not load data when no user is loaded yet', () => {
+  it('waits for server-ready when user is not loaded yet and loads once on recovery', () => {
     authSignal.value = {
       token: 'valid-token',
       user: null,
@@ -139,6 +141,12 @@ describe('HomePage component', () => {
     expect(fetchPriorities).not.toHaveBeenCalled();
     expect(fetchTags).not.toHaveBeenCalled();
     expect(fetchTrashCount).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new CustomEvent('server-ready'));
+    expect(loadTasks).toHaveBeenCalledTimes(1);
+    expect(fetchPriorities).toHaveBeenCalledTimes(1);
+    expect(fetchTags).toHaveBeenCalledTimes(1);
+    expect(fetchTrashCount).toHaveBeenCalledTimes(1);
   });
 
   it('renders header with username, task count, and action buttons', () => {

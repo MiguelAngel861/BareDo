@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import {
-  Badge,
   Button,
   ConfirmModal,
   EmptyState,
@@ -10,7 +9,6 @@ import {
   showToast,
   TagChip,
 } from '@/shared/ui/index.ts';
-import { tasksSignal } from '@/slices/tasks/tasks.state.ts';
 import {
   closeManageTagsModal,
   deleteTagState,
@@ -26,7 +24,6 @@ import './ManageTagsModal.css';
 export function ManageTagsModal() {
   const isOpen = isManageTagsModalOpenSignal.value;
   const tags = tagsSignal.value;
-  const tasks = tasksSignal.value;
 
   const [newTagName, setNewTagName] = useState('');
   const [editingTagId, setEditingTagId] = useState<number | null>(null);
@@ -195,12 +192,6 @@ export function ManageTagsModal() {
     setTagToDelete(null);
   };
 
-  const getTaskCountForTag = (tagId: number): number => {
-    return tasks.filter((t) => t.tags.some((tg) => tg.tag_id === tagId)).length;
-  };
-
-  const taskCountForTagToDelete = tagToDelete ? getTaskCountForTag(tagToDelete.tag_id) : 0;
-
   return (
     <>
       <PopoutModal isOpen={isOpen} onClose={closeManageTagsModal} title="Manage Tags">
@@ -248,7 +239,6 @@ export function ManageTagsModal() {
             <div ref={listRef} class="manage-tags-list" role="list">
               {tags.map((tag, idx) => {
                 const isEditing = editingTagId === tag.tag_id;
-                const taskCount = getTaskCountForTag(tag.tag_id);
 
                 if (isEditing) {
                   return (
@@ -305,9 +295,6 @@ export function ManageTagsModal() {
                   >
                     <div class="manage-tag-info">
                       <TagChip name={tag.name} variant="default" size="sm" />
-                      <Badge variant="default" size="sm">
-                        {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
-                      </Badge>
                     </div>
 
                     <div class="manage-tag-actions">
@@ -341,7 +328,7 @@ export function ManageTagsModal() {
       <ConfirmModal
         isOpen={Boolean(tagToDelete)}
         title="Delete Tag"
-        message={`Are you sure you want to delete tag "#${tagToDelete?.name}"? It will be removed from ${taskCountForTagToDelete} task(s). This action cannot be undone.`}
+        message={`Are you sure you want to delete tag "#${tagToDelete?.name}"? It will be removed from all associated tasks. This action cannot be undone.`}
         confirmLabel="Delete Tag"
         cancelLabel="Cancel"
         onConfirm={handleConfirmDelete}
