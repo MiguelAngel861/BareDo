@@ -30,3 +30,9 @@
   text-transform: uppercase;
   margin: 0;
 }
+
+@media (max-width: 480px) {
+  .popout-container {
+    padding: 1.25rem;
+  }
+}
