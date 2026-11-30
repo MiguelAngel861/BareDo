@@ -35,11 +35,6 @@
   outline-offset: 1px;
 }
 
-.search-bar-container--disabled {
-  opacity: 0.6;
-  pointer-events: none;
-}
-
 .search-bar-icon-wrap {
   display: flex;
   align-items: center;
@@ -158,19 +153,4 @@
   border: 1px solid var(--border);
   user-select: none;
   pointer-events: none;
-}
-
-.search-bar-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--border);
-  border-top-color: var(--text);
-  animation: search-bar-spin 0.6s linear infinite;
-  display: inline-block;
-}
-
-@keyframes search-bar-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
