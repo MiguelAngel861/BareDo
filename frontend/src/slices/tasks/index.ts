@@ -48,6 +48,7 @@ export {
   toggleTaskComplete,
   toggleTaskWithToast,
   trashCountSignal,
+  trashErrorSignal,
   trashPaginationSignal,
   trashTasksSignal,
   viewingTaskSignal,

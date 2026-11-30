@@ -120,4 +120,21 @@ describe('TaskPopoutModal component', () => {
     expect(screen.getByText('Title must be at least 5 characters')).toBeInTheDocument();
     expect(saveSpy).not.toHaveBeenCalled();
   });
+
+  it('resets create form fields and errors when reopened after cancel', () => {
+    taskState.isFormModalOpenSignal.value = true;
+    const { rerender } = render(<TaskPopoutModal />);
+
+    fireEvent.input(screen.getByLabelText(/^title/i), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: /create task/i }));
+    expect(screen.getByText('Title must be at least 5 characters')).toBeInTheDocument();
+
+    taskState.closeFormModal();
+    rerender(<TaskPopoutModal />);
+    taskState.openCreateModal();
+    rerender(<TaskPopoutModal />);
+
+    expect((screen.getByLabelText(/^title/i) as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText('Title must be at least 5 characters')).not.toBeInTheDocument();
+  });
 });

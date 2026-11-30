@@ -40,6 +40,9 @@ export function TaskPopoutModal() {
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
     if (editingTask) {
       setTitle(editingTask.title);
       setDescription(editingTask.description || '');
@@ -59,7 +62,7 @@ export function TaskPopoutModal() {
     }
     setTitleError(null);
     setFormError(null);
-  }, [editingTask]);
+  }, [editingTask?.task_id, isOpen]);
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toastsSignal } from '@/shared/ui/Toast/toast.state.ts';
-import { tasksSignal } from '@/slices/tasks/tasks.state.ts';
+import { tasksApi } from '@/slices/tasks/tasks.api.ts';
+import { filtersSignal, tasksSignal } from '@/slices/tasks/tasks.state.ts';
 import { tagsApi } from './tags.api.ts';
 import {
   deleteTagState,
@@ -49,12 +50,28 @@ describe('tag mutation synchronization with tasks', () => {
     expect(tasksSignal.value[0]?.tags).toEqual([{ tag_id: 1, name: 'office' }]);
   });
 
-  it('removes deleted tag from tasksSignal', async () => {
+  it('removes deleted tag from tasksSignal and clears it from active tag filters', async () => {
+    const initialTask = tasksSignal.value[0];
+    expect(initialTask).toBeDefined();
+    filtersSignal.value = { ...filtersSignal.value, tag_ids: [1] };
     vi.spyOn(tagsApi, 'deleteTag').mockResolvedValueOnce(new Response());
+    const listSpy = vi.spyOn(tasksApi, 'list').mockResolvedValueOnce({
+      tasks: initialTask ? [{ ...initialTask, tags: [] }] : [],
+      meta: {
+        page: 1,
+        per_page: 5,
+        total_pages: 1,
+        total_items: 1,
+        has_prev: false,
+        has_next: false,
+      },
+    });
 
     await deleteTagState(1);
 
     expect(tasksSignal.value[0]?.tags).toEqual([]);
+    expect(filtersSignal.value.tag_ids).toBeUndefined();
+    expect(listSpy).toHaveBeenCalledTimes(1);
   });
 
   it('surfaces fetchTags and findOrCreateTag errors via signal and toast', async () => {

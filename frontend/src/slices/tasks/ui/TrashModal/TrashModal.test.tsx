@@ -38,6 +38,7 @@ describe('TrashModal', () => {
     vi.restoreAllMocks();
     tasksState.isTrashModalOpenSignal.value = true;
     tasksState.isLoadingTrashSignal.value = false;
+    tasksState.trashErrorSignal.value = null;
     tasksState.trashTasksSignal.value = [...mockTrashedTasks];
     tasksState.trashCountSignal.value = mockTrashedTasks.length;
     tasksState.trashPaginationSignal.value = {
@@ -73,6 +74,16 @@ describe('TrashModal', () => {
     render(<TrashModal />);
 
     expect(screen.getByText('// TRASH IS EMPTY')).toBeInTheDocument();
+  });
+
+  it('renders error state instead of empty state when loadTrashTasks failed', () => {
+    tasksState.trashTasksSignal.value = [];
+    tasksState.trashErrorSignal.value = 'Trash DB offline';
+    render(<TrashModal />);
+
+    expect(screen.getByText('// FAILED TO LOAD TRASH')).toBeInTheDocument();
+    expect(screen.getByText('Trash DB offline')).toBeInTheDocument();
+    expect(screen.queryByText('// TRASH IS EMPTY')).not.toBeInTheDocument();
   });
 
   it('renders list of discarded tasks with tags and action buttons', () => {

@@ -6,9 +6,11 @@ import {
   clearFilters,
   deleteSubtaskAction,
   deletingTaskSignal,
+  editingTaskSignal,
   executeDeleteTask,
   isLoadingTasksSignal,
   loadTasks,
+  loadTrashTasks,
   paginationSignal,
   requestDeleteTask,
   setFilters,
@@ -16,6 +18,7 @@ import {
   toggleSubtaskAction,
   toggleTaskComplete,
   toggleTaskWithToast,
+  trashErrorSignal,
   viewingTaskSignal,
 } from './tasks.state.ts';
 import type { Subtask, Task } from './tasks.types.ts';
@@ -436,5 +439,33 @@ describe('tasks.state optimistic updates & rollback', () => {
       ['success', 'Task marked as completed'],
       ['error', 'Failed to update status'],
     ]);
+  });
+
+  it('syncs editingTaskSignal on subtask add/toggle/delete and reports loadTrashTasks error', async () => {
+    const sub: Subtask = {
+      subtask_id: 's1',
+      task_id: 'task-123',
+      title: 'Edit sub',
+      completed: false,
+      created_at: '2026-10-12T00:00:00Z',
+    };
+    editingTaskSignal.value = { ...sampleTask, subtasks: [] };
+    vi.spyOn(tasksApi, 'createSubtask').mockResolvedValueOnce(sub);
+    await addSubtaskAction('task-123', 'Edit sub');
+    expect(editingTaskSignal.value?.subtasks).toHaveLength(1);
+
+    vi.spyOn(tasksApi, 'updateSubtask').mockResolvedValueOnce({ ...sub, completed: true });
+    await toggleSubtaskAction('task-123', sub);
+    expect(editingTaskSignal.value?.subtasks[0]?.completed).toBe(true);
+
+    vi.spyOn(tasksApi, 'deleteSubtask').mockResolvedValueOnce(new Response());
+    await deleteSubtaskAction('task-123', 's1');
+    expect(editingTaskSignal.value?.subtasks).toHaveLength(0);
+
+    const before = toastsSignal.value.length;
+    vi.spyOn(tasksApi, 'listTrash').mockRejectedValueOnce(new Error('Trash DB offline'));
+    await loadTrashTasks(1);
+    expect(trashErrorSignal.value).toBe('Trash DB offline');
+    expect(toastsSignal.value.slice(before)[0]?.type).toBe('error');
   });
 });

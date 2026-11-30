@@ -24,6 +24,7 @@ import {
   requestEmptyTrash,
   requestPermanentDeleteTask,
   restoreTaskAction,
+  trashErrorSignal,
   trashPaginationSignal,
   trashTasksSignal,
 } from '../../tasks.state.ts';
@@ -34,6 +35,7 @@ export function TrashModal() {
   const isOpen = isTrashModalOpenSignal.value;
   const tasks = trashTasksSignal.value;
   const isLoading = isLoadingTrashSignal.value;
+  const trashError = trashErrorSignal.value;
   const pagination = trashPaginationSignal.value;
   const taskToPurge = permanentDeletingTaskSignal.value;
   const isConfirmEmptyOpen = isConfirmEmptyTrashOpenSignal.value;
@@ -179,10 +181,14 @@ export function TrashModal() {
               <p class="trash-empty-title">{'// LOADING TRASH...'}</p>
             </div>
           ) : tasks.length === 0 ? (
-            <EmptyState
-              title="// TRASH IS EMPTY"
-              description="No discarded tasks. Items moved to trash will appear here."
-            />
+            trashError ? (
+              <EmptyState title="// FAILED TO LOAD TRASH" description={trashError} />
+            ) : (
+              <EmptyState
+                title="// TRASH IS EMPTY"
+                description="No discarded tasks. Items moved to trash will appear here."
+              />
+            )
           ) : (
             <div ref={listRef} class="trash-list" role="list">
               {tasks.map((task, idx) => (

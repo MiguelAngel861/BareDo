@@ -55,6 +55,7 @@ export const selectedTaskIdSignal = signal<TaskId | null>(null);
 
 export const trashTasksSignal = signal<Task[]>([]);
 export const trashCountSignal = signal<number>(0);
+export const trashErrorSignal = signal<string | null>(null);
 export const isTrashModalOpenSignal = signal<boolean>(false);
 export const isLoadingTrashSignal = signal<boolean>(false);
 export const trashPaginationSignal = signal<PaginationMeta>({ ...DEFAULT_TRASH_PAGINATION });
@@ -65,6 +66,7 @@ export function resetTasksState(): void {
   tasksSignal.value = [];
   trashTasksSignal.value = [];
   trashCountSignal.value = 0;
+  trashErrorSignal.value = null;
   filtersSignal.value = { ...DEFAULT_FILTERS };
   paginationSignal.value = { ...DEFAULT_PAGINATION };
   trashPaginationSignal.value = { ...DEFAULT_TRASH_PAGINATION };
@@ -89,11 +91,26 @@ onTagMutation((event) => {
     ...task,
     tags: mapTags(task.tags),
   }));
+  trashTasksSignal.value = trashTasksSignal.value.map((task) => ({
+    ...task,
+    tags: mapTags(task.tags),
+  }));
   if (viewingTaskSignal.value) {
     viewingTaskSignal.value = {
       ...viewingTaskSignal.value,
       tags: mapTags(viewingTaskSignal.value.tags),
     };
+  }
+  if (editingTaskSignal.value) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      tags: mapTags(editingTaskSignal.value.tags),
+    };
+  }
+
+  if (event.type === 'deleted' && filtersSignal.value.tag_ids?.includes(event.tagId)) {
+    const remaining = filtersSignal.value.tag_ids.filter((id) => id !== event.tagId);
+    setFilters({ tag_ids: remaining.length > 0 ? remaining : undefined });
   }
 });
 
@@ -337,13 +354,16 @@ export async function fetchTrashCount(): Promise<void> {
 
 export async function loadTrashTasks(page = 1): Promise<void> {
   isLoadingTrashSignal.value = true;
+  trashErrorSignal.value = null;
   try {
     const res = await tasksApi.listTrash({ page, per_page: 10 });
     trashTasksSignal.value = res.tasks;
     trashPaginationSignal.value = res.meta;
     trashCountSignal.value = res.meta.total_items;
-  } catch {
-    // Keep existing count/tasks on error
+  } catch (err) {
+    const message = getErrorMessage(err, 'Failed to load trash');
+    trashErrorSignal.value = message;
+    showToast(message, 'error');
   } finally {
     isLoadingTrashSignal.value = false;
   }
@@ -415,13 +435,20 @@ export async function addSubtaskAction(taskId: TaskId, title: string): Promise<S
     return null;
   }
   const created = await tasksApi.createSubtask(taskId, { title: cleanTitle, completed: false });
+  const appendSubtask = (subtasks?: Subtask[]) => [...(subtasks || []), created];
   tasksSignal.value = tasksSignal.value.map((t) =>
-    t.task_id === taskId ? { ...t, subtasks: [...(t.subtasks || []), created] } : t
+    t.task_id === taskId ? { ...t, subtasks: appendSubtask(t.subtasks) } : t
   );
   if (viewingTaskSignal.value?.task_id === taskId) {
     viewingTaskSignal.value = {
       ...viewingTaskSignal.value,
-      subtasks: [...(viewingTaskSignal.value.subtasks || []), created],
+      subtasks: appendSubtask(viewingTaskSignal.value.subtasks),
+    };
+  }
+  if (editingTaskSignal.value?.task_id === taskId) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      subtasks: appendSubtask(editingTaskSignal.value.subtasks),
     };
   }
   return created;
@@ -441,6 +468,12 @@ export async function toggleSubtaskAction(taskId: TaskId, subtask: Subtask): Pro
       subtasks: updateList(viewingTaskSignal.value.subtasks || []),
     };
   }
+  if (editingTaskSignal.value?.task_id === taskId) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      subtasks: updateList(editingTaskSignal.value.subtasks || []),
+    };
+  }
 
   try {
     await tasksApi.updateSubtask(taskId, subtask.subtask_id, { completed: newStatus });
@@ -458,12 +491,19 @@ export async function toggleSubtaskAction(taskId: TaskId, subtask: Subtask): Pro
         subtasks: rollbackList(viewingTaskSignal.value.subtasks || []),
       };
     }
+    if (editingTaskSignal.value?.task_id === taskId) {
+      editingTaskSignal.value = {
+        ...editingTaskSignal.value,
+        subtasks: rollbackList(editingTaskSignal.value.subtasks || []),
+      };
+    }
     throw err;
   }
 }
 
 export async function deleteSubtaskAction(taskId: TaskId, subtaskId: SubtaskId): Promise<void> {
   const previousViewing = viewingTaskSignal.value;
+  const previousEditing = editingTaskSignal.value;
   const previousTasks = [...tasksSignal.value];
 
   const filterList = (subtasks: Subtask[]) => subtasks.filter((s) => s.subtask_id !== subtaskId);
@@ -477,12 +517,19 @@ export async function deleteSubtaskAction(taskId: TaskId, subtaskId: SubtaskId):
       subtasks: filterList(viewingTaskSignal.value.subtasks || []),
     };
   }
+  if (editingTaskSignal.value?.task_id === taskId) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      subtasks: filterList(editingTaskSignal.value.subtasks || []),
+    };
+  }
 
   try {
     await tasksApi.deleteSubtask(taskId, subtaskId);
   } catch (err) {
     tasksSignal.value = previousTasks;
     viewingTaskSignal.value = previousViewing;
+    editingTaskSignal.value = previousEditing;
     throw err;
   }
 }
