@@ -20,6 +20,7 @@ import {
   selectPrevTask,
   tasksSignal,
   trashCountSignal,
+  viewingTaskSignal,
 } from '@/slices/tasks/index.ts';
 import { HomePage } from './HomePage.tsx';
 
@@ -296,5 +297,49 @@ describe('HomePage component', () => {
     manageTagsBtn.focus();
     fireEvent.keyDown(manageTagsBtn, { key: 'Enter' });
     expect(openViewModal).not.toHaveBeenCalled();
+  });
+
+  it('does not re-render HomePage when viewingTaskSignal updates while already open', async () => {
+    const { options } = await import('preact');
+    let homeRenders = 0;
+    const preactOptions = options as unknown as {
+      __r?: ((v: { type?: unknown }) => void) | undefined;
+    };
+    const prev = preactOptions.__r;
+    preactOptions.__r = (v) => {
+      if (v.type === HomePage) {
+        homeRenders++;
+      }
+      prev?.(v);
+    };
+
+    try {
+      const task = {
+        task_id: '1',
+        title: 'Task 1',
+        description: null,
+        priority_id: 3,
+        due_date: null,
+        completed: false,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        tags: [],
+        subtasks: [],
+      };
+      viewingTaskSignal.value = task;
+      render(
+        <LocationProvider>
+          <HomePage />
+        </LocationProvider>
+      );
+      const afterOpen = homeRenders;
+
+      viewingTaskSignal.value = { ...task, completed: true };
+      await Promise.resolve();
+      expect(homeRenders).toBe(afterOpen);
+    } finally {
+      preactOptions.__r = prev;
+      viewingTaskSignal.value = null;
+    }
   });
 });

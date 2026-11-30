@@ -1,18 +1,24 @@
-import { useEffect } from 'preact/hooks';
-import { ErrorBoundary, lazy, useLocation } from 'preact-iso';
+import { useComputed } from '@preact/signals';
+import type { ComponentType } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { useLocation } from 'preact-iso';
 import { useDocumentTitle } from '@/shared/hooks/index.ts';
 import { Button, ConfirmModal, showToast } from '@/shared/ui/index.ts';
 import { authSignal, logout } from '@/slices/auth/index.ts';
 import { CommandPalette, openCommandPalette } from '@/slices/command-palette/index.ts';
 import { fetchPriorities } from '@/slices/priorities/index.ts';
 import {
+  closeManageTagsModal,
   fetchTags,
   isManageTagsModalOpenSignal,
   openManageTagsModal,
 } from '@/slices/tags/index.ts';
 import {
   cancelDeleteTask,
+  closeFormModal,
   closeShortcutHelpModal,
+  closeTrashModal,
+  closeViewModal,
   deletingTaskSignal,
   executeDeleteTask,
   fetchTrashCount,
@@ -33,20 +39,65 @@ import {
 } from '@/slices/tasks/index.ts';
 import './HomePage.css';
 
-const TaskPopoutModal = lazy(() =>
-  import('@/slices/tasks/ui/TaskPopoutModal/index.ts').then((m) => m.TaskPopoutModal)
+function createLazyModal<P extends object = Record<string, never>>(
+  load: () => Promise<ComponentType<P>>,
+  onFail: () => void
+) {
+  let Loaded: ComponentType<P> | null = null;
+  let pending: Promise<void> | null = null;
+
+  return function LazyModal(props: P) {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      if (Loaded) {
+        return;
+      }
+      let active = true;
+      if (!pending) {
+        pending = load()
+          .then((component) => {
+            Loaded = component;
+          })
+          .catch(() => {
+            onFail();
+            showToast('Failed to load dialog. Please try again.', 'error');
+          })
+          .finally(() => {
+            pending = null;
+          });
+      }
+      pending.then(() => {
+        if (active && Loaded) {
+          setTick((t) => t + 1);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }, []);
+    return Loaded ? <Loaded {...props} /> : null;
+  };
+}
+
+const TaskPopoutModal = createLazyModal(
+  () => import('@/slices/tasks/ui/TaskPopoutModal/index.ts').then((m) => m.TaskPopoutModal),
+  closeFormModal
 );
-const TaskDetailModal = lazy(() =>
-  import('@/slices/tasks/ui/TaskDetailModal/index.ts').then((m) => m.TaskDetailModal)
+const TaskDetailModal = createLazyModal(
+  () => import('@/slices/tasks/ui/TaskDetailModal/index.ts').then((m) => m.TaskDetailModal),
+  closeViewModal
 );
-const ManageTagsModal = lazy(() =>
-  import('@/slices/tags/ui/ManageTagsModal/index.ts').then((m) => m.ManageTagsModal)
+const ManageTagsModal = createLazyModal(
+  () => import('@/slices/tags/ui/ManageTagsModal/index.ts').then((m) => m.ManageTagsModal),
+  closeManageTagsModal
 );
-const TrashModal = lazy(() =>
-  import('@/slices/tasks/ui/TrashModal/index.ts').then((m) => m.TrashModal)
+const TrashModal = createLazyModal(
+  () => import('@/slices/tasks/ui/TrashModal/index.ts').then((m) => m.TrashModal),
+  closeTrashModal
 );
-const ShortcutHelpModal = lazy(() =>
-  import('@/slices/tasks/ui/ShortcutHelpModal/index.ts').then((m) => m.ShortcutHelpModal)
+const ShortcutHelpModal = createLazyModal(
+  () => import('@/slices/tasks/ui/ShortcutHelpModal/index.ts').then((m) => m.ShortcutHelpModal),
+  closeShortcutHelpModal
 );
 
 export function HomePage() {
@@ -56,7 +107,7 @@ export function HomePage() {
   const totalItems = paginationSignal.value.total_items;
   const deletingTask = deletingTaskSignal.value;
   const isFormModalOpen = isFormModalOpenSignal.value;
-  const viewingTask = viewingTaskSignal.value;
+  const isViewingTask = useComputed(() => Boolean(viewingTaskSignal.value)).value;
   const isManageTagsOpen = isManageTagsModalOpenSignal.value;
   const isTrashModalOpen = isTrashModalOpenSignal.value;
   const isShortcutModalOpen = isShortcutHelpModalOpenSignal.value;
@@ -188,15 +239,13 @@ export function HomePage() {
         </section>
       </main>
 
-      <ErrorBoundary>
-        {isFormModalOpen && <TaskPopoutModal />}
-        {Boolean(viewingTask) && <TaskDetailModal />}
-        {isManageTagsOpen && <ManageTagsModal />}
-        {isTrashModalOpen && <TrashModal />}
-        {isShortcutModalOpen && (
-          <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
-        )}
-      </ErrorBoundary>
+      {isFormModalOpen && <TaskPopoutModal />}
+      {isViewingTask && <TaskDetailModal />}
+      {isManageTagsOpen && <ManageTagsModal />}
+      {isTrashModalOpen && <TrashModal />}
+      {isShortcutModalOpen && (
+        <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
+      )}
 
       {Boolean(deletingTask) && (
         <ConfirmModal
