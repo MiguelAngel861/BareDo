@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Badge, Button, CloseIcon, TagChip } from '@/shared/ui/index.ts';
 
-export interface DemoTask {
+interface DemoTask {
   id: number;
   title: string;
   priority: 'URGENT' | 'HIGH' | 'NORMAL';

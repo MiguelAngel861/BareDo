@@ -1,34 +1,53 @@
 import { useEffect } from 'preact/hooks';
-import { useLocation } from 'preact-iso';
+import { ErrorBoundary, lazy, useLocation } from 'preact-iso';
 import { useDocumentTitle } from '@/shared/hooks/index.ts';
 import { Button, ConfirmModal, showToast } from '@/shared/ui/index.ts';
 import { authSignal, logout } from '@/slices/auth/index.ts';
 import { CommandPalette, openCommandPalette } from '@/slices/command-palette/index.ts';
 import { fetchPriorities } from '@/slices/priorities/index.ts';
-import { fetchTags, ManageTagsModal, openManageTagsModal } from '@/slices/tags/index.ts';
+import {
+  fetchTags,
+  isManageTagsModalOpenSignal,
+  openManageTagsModal,
+} from '@/slices/tags/index.ts';
 import {
   cancelDeleteTask,
   closeShortcutHelpModal,
   deletingTaskSignal,
   executeDeleteTask,
   fetchTrashCount,
+  isFormModalOpenSignal,
   isShortcutHelpModalOpenSignal,
+  isTrashModalOpenSignal,
   loadTasks,
   openCreateModal,
   openShortcutHelpModal,
   openTrashModal,
   paginationSignal,
-  ShortcutHelpModal,
-  TaskDetailModal,
   TaskFiltersBar,
   TaskList,
   TaskPagination,
-  TaskPopoutModal,
-  TrashModal,
   trashCountSignal,
   useTaskShortcuts,
+  viewingTaskSignal,
 } from '@/slices/tasks/index.ts';
 import './HomePage.css';
+
+const TaskPopoutModal = lazy(() =>
+  import('@/slices/tasks/ui/TaskPopoutModal/index.ts').then((m) => m.TaskPopoutModal)
+);
+const TaskDetailModal = lazy(() =>
+  import('@/slices/tasks/ui/TaskDetailModal/index.ts').then((m) => m.TaskDetailModal)
+);
+const ManageTagsModal = lazy(() =>
+  import('@/slices/tags/ui/ManageTagsModal/index.ts').then((m) => m.ManageTagsModal)
+);
+const TrashModal = lazy(() =>
+  import('@/slices/tasks/ui/TrashModal/index.ts').then((m) => m.TrashModal)
+);
+const ShortcutHelpModal = lazy(() =>
+  import('@/slices/tasks/ui/ShortcutHelpModal/index.ts').then((m) => m.ShortcutHelpModal)
+);
 
 export function HomePage() {
   useDocumentTitle('Tasks — BareDo');
@@ -36,6 +55,10 @@ export function HomePage() {
   const user = authSignal.value.user;
   const totalItems = paginationSignal.value.total_items;
   const deletingTask = deletingTaskSignal.value;
+  const isFormModalOpen = isFormModalOpenSignal.value;
+  const viewingTask = viewingTaskSignal.value;
+  const isManageTagsOpen = isManageTagsModalOpenSignal.value;
+  const isTrashModalOpen = isTrashModalOpenSignal.value;
   const isShortcutModalOpen = isShortcutHelpModalOpenSignal.value;
   const trashCount = trashCountSignal.value;
 
@@ -165,22 +188,28 @@ export function HomePage() {
         </section>
       </main>
 
-      <TaskPopoutModal />
-      <TaskDetailModal />
-      <ManageTagsModal />
-      <TrashModal />
+      <ErrorBoundary>
+        {isFormModalOpen && <TaskPopoutModal />}
+        {Boolean(viewingTask) && <TaskDetailModal />}
+        {isManageTagsOpen && <ManageTagsModal />}
+        {isTrashModalOpen && <TrashModal />}
+        {isShortcutModalOpen && (
+          <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
+        )}
+      </ErrorBoundary>
 
-      <ConfirmModal
-        isOpen={Boolean(deletingTask)}
-        title="Move to Trash"
-        message={`Are you sure you want to move "${deletingTask?.title}" to trash? You can restore it later.`}
-        confirmLabel="Move to Trash"
-        cancelLabel="Cancel"
-        onConfirm={handleConfirmDelete}
-        onCancel={cancelDeleteTask}
-      />
+      {Boolean(deletingTask) && (
+        <ConfirmModal
+          isOpen={true}
+          title="Move to Trash"
+          message={`Are you sure you want to move "${deletingTask?.title}" to trash? You can restore it later.`}
+          confirmLabel="Move to Trash"
+          cancelLabel="Cancel"
+          onConfirm={handleConfirmDelete}
+          onCancel={cancelDeleteTask}
+        />
+      )}
 
-      <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
       <CommandPalette />
     </div>
   );

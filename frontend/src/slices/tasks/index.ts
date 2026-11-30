@@ -54,13 +54,8 @@ export {
   viewingTaskSignal,
 } from './tasks.state.ts';
 export * from './tasks.types.ts';
-export { ShortcutHelpModal } from './ui/ShortcutHelpModal/index.ts';
-export { SubtaskList } from './ui/SubtaskList/index.ts';
 export { TaskCard } from './ui/TaskCard/index.ts';
-export { TaskDetailModal } from './ui/TaskDetailModal/index.ts';
 export { TaskFiltersBar } from './ui/TaskFiltersBar/index.ts';
 export { TaskList } from './ui/TaskList/index.ts';
 export { TaskPagination } from './ui/TaskPagination/index.ts';
-export { TaskPopoutModal } from './ui/TaskPopoutModal/index.ts';
-export { TrashModal } from './ui/TrashModal/index.ts';
 export { isAnyOverlayOpen, useTaskShortcuts } from './useTaskShortcuts.ts';

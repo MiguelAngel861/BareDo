@@ -9,7 +9,7 @@ import {
 import type { ApiError } from '../errors/errors.ts';
 import { type MappedError, mapBackendError } from '../errors/errors.ts';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 
 type TokenGetter = () => string | null;
 type UnauthorizedHandler = () => void;

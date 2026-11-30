@@ -37,7 +37,7 @@ export function getPriorityDescription(id: number): string {
   return prioritiesSignal.value.find((item) => item.priority_id === id)?.description ?? '';
 }
 
-export type PriorityBadgeVariant = 'danger' | 'solid' | 'outline' | 'default';
+type PriorityBadgeVariant = 'danger' | 'solid' | 'outline' | 'default';
 
 export function getPriorityBadgeVariant(id: number): PriorityBadgeVariant {
   if (id === 5) {

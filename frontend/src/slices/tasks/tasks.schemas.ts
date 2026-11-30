@@ -31,10 +31,6 @@ export const SubtaskUpdateSchema = z.object({
   completed: z.optional(z.boolean()),
 });
 
-export const SubtaskListResponseSchema = z.object({
-  subtasks: z.array(SubtaskSchema),
-});
-
 export const TaskCreateSchema = z.object({
   title: TaskTitleSchema,
   description: z._default(TaskDescriptionSchema, ''),
@@ -66,10 +62,6 @@ export const TaskResponseSchema = z.object({
   deleted_at: z.optional(z.nullable(z.string())),
   tags: z._default(z.array(TagSchema), []),
   subtasks: z._default(z.array(SubtaskSchema), []),
-});
-
-export const TrashCountResponseSchema = z.object({
-  count: z.int().check(z.nonnegative()),
 });
 
 export const TaskListParamsSchema = z.object({

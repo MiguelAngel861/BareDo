@@ -1,3 +1,4 @@
+import { useComputed } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { Badge, Button, TagChip } from '@/shared/ui/index.ts';
 import { formatDate } from '@/shared/utils/date.ts';
@@ -18,7 +19,7 @@ import './TaskCard.css';
 
 export function TaskCard({ task }: { task: Task }) {
   const cardRef = useRef<HTMLLIElement>(null);
-  const isSelected = selectedTaskIdSignal.value === task.task_id;
+  const isSelected = useComputed(() => selectedTaskIdSignal.value === task.task_id).value;
   const priorityLabel = getPriorityLabel(task.priority_id);
   const priorityDesc = getPriorityDescription(task.priority_id);
 
