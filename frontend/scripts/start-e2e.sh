@@ -11,6 +11,11 @@ DATABASE_URL= \
   FLASK_ENV=development \
   SECRET_KEY=dev-secret-key-change-me \
   JWT_SECRET_KEY=dev-jwt-secret-key-change-me \
+  uv run python -m flask --app wsgi:app db upgrade head
+DATABASE_URL= \
+  FLASK_ENV=development \
+  SECRET_KEY=dev-secret-key-change-me \
+  JWT_SECRET_KEY=dev-jwt-secret-key-change-me \
   CORS_ORIGINS=http://localhost:3000 \
   RATELIMIT_STORAGE_URI=memory:// \
   uv run python wsgi.py &
