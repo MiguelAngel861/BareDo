@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TagChip } from '@/shared/ui/index.ts';
-import { fetchTags, findOrCreateTag, normalizeTagName, tagsSignal } from '../../tags.state.ts';
+import { findOrCreateTag, normalizeTagName, tagsSignal } from '../../tags.state.ts';
 import type { Tag } from '../../tags.types.ts';
 import './TagInputChips.css';
 
@@ -22,10 +22,6 @@ export function TagInputChips({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    fetchTags();
-  }, []);
 
   const cleanQuery = normalizeTagName(inputValue);
 
@@ -143,6 +139,7 @@ export function TagInputChips({
     if (e.key === 'Escape') {
       if (isOpen) {
         e.preventDefault();
+        e.stopPropagation();
         setIsOpen(false);
         setHighlightedIndex(-1);
       }

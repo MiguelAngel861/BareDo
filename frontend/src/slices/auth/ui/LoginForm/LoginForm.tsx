@@ -22,7 +22,7 @@ export function LoginForm() {
   };
 
   const handlePasswordBlur = () => {
-    setPasswordError(validatePasswordField(password));
+    setPasswordError(validatePasswordField(password, false));
   };
 
   const handleSubmit = async (e: Event) => {
@@ -30,7 +30,7 @@ export function LoginForm() {
     setGlobalError(null);
 
     const uErr = validateUsernameField(username);
-    const pErr = validatePasswordField(password);
+    const pErr = validatePasswordField(password, false);
     setUsernameError(uErr);
     setPasswordError(pErr);
 

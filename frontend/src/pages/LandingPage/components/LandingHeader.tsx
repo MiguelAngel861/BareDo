@@ -30,10 +30,13 @@ export function LandingHeader(): JSX.Element {
             SHORTCUTS
           </a>
           <a href="#philosophy" class="landing-nav-link">
-            PHILOSOPHY
+            APPROACH
           </a>
           <a href="#workflow" class="landing-nav-link">
             WORKFLOW
+          </a>
+          <a href="#principles" class="landing-nav-link">
+            PRINCIPLES
           </a>
           <a
             href="https://github.com/MiguelAngel861/BareDo"

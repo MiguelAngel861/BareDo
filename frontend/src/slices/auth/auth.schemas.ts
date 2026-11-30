@@ -29,9 +29,4 @@ export const AuthResponseSchema = z.object({
   user: UserSchema,
 });
 
-export const RefreshResponseSchema = z.object({
-  access_token: z.string(),
-  refresh_token: z.string(),
-});
-
 export const MeResponseSchema = UserSchema;

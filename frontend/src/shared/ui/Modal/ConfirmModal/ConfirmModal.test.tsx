@@ -60,4 +60,29 @@ describe('ConfirmModal', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(handleCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('focuses cancel initially and switches focus between actions with h/l and arrows', () => {
+    render(
+      <ConfirmModal
+        isOpen={true}
+        title="Delete Item"
+        message="Are you sure?"
+        confirmLabel="Confirm"
+        cancelLabel="Cancel"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
+    const confirmBtn = screen.getByRole('button', { name: 'Confirm' });
+
+    expect(document.activeElement).toBe(cancelBtn);
+
+    fireEvent.keyDown(cancelBtn, { key: 'l' });
+    expect(document.activeElement).toBe(confirmBtn);
+
+    fireEvent.keyDown(confirmBtn, { key: 'h' });
+    expect(document.activeElement).toBe(cancelBtn);
+  });
 });

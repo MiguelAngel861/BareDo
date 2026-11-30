@@ -20,39 +20,43 @@ describe('LandingPage component', () => {
     expect(brandElements.length).toBeGreaterThanOrEqual(1);
 
     // Verify hero headline
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/CUT THE NOISE/i);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/BUILT AROUND/i);
 
     // Verify creed in footer
-    expect(screen.getByText('CUT THE NOISE. EXECUTE.')).toBeInTheDocument();
+    expect(screen.getByText('BUILT AROUND THE KEYBOARD.')).toBeInTheDocument();
 
     // Verify header calibration badge is removed
     expect(screen.queryByText('REV_1.0 // ZERO_TELEMETRY')).not.toBeInTheDocument();
   });
 
-  it('renders all key sections with technical inspection indices', () => {
+  it('renders all key sections with numbered section indices', () => {
     render(
       <LocationProvider>
         <LandingPage />
       </LocationProvider>
     );
 
-    // Section 2: Shortcuts
-    expect(screen.getByRole('heading', { name: /ZERO MOUSE DEPENDENCY/i })).toBeInTheDocument();
-    expect(screen.getByText('[ 01 / 04 ] // INPUT_PIPELINE')).toBeInTheDocument();
-
-    // Section 3: Philosophy
-    expect(screen.getByRole('heading', { name: /AMPUTATING THE BLOAT/i })).toBeInTheDocument();
-    expect(screen.getByText('[ 02 / 04 ] // REDUCTION_AUDIT')).toBeInTheDocument();
-
-    // Section 4: Workflow
-    expect(screen.getByRole('heading', { name: /THE 3-SECOND RITUAL/i })).toBeInTheDocument();
-    expect(screen.getByText('[ 03 / 04 ] // WORKFLOW_RITUAL')).toBeInTheDocument();
-
-    // Section 5: Covenant
+    // Section 1: Keyboard
     expect(
-      screen.getByRole('heading', { name: /A CONTRACT WITH YOUR ATTENTION/i })
+      screen.getByRole('heading', { name: /EVERYTHING FROM THE KEYBOARD/i })
     ).toBeInTheDocument();
-    expect(screen.getByText('[ 04 / 04 ] // ATTENTION_COVENANT')).toBeInTheDocument();
+    expect(screen.getByText('01 / 04 · KEYBOARD')).toBeInTheDocument();
+
+    // Section 2: Approach
+    expect(screen.getByRole('heading', { name: /KEPT SIMPLE ON PURPOSE/i })).toBeInTheDocument();
+    expect(screen.getByText('02 / 04 · APPROACH')).toBeInTheDocument();
+
+    // Section 3: Workflow
+    expect(screen.getByRole('heading', { name: /HOW IT FITS YOUR DAY/i })).toBeInTheDocument();
+    expect(screen.getByText('03 / 04 · WORKFLOW')).toBeInTheDocument();
+
+    // Section 4: Principles
+    expect(
+      screen.getByRole('heading', { name: /BUILT TO STAY OUT OF YOUR WAY/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText('04 / 04 · PRINCIPLES')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PRINCIPLES' })).toHaveAttribute('href', '#principles');
+    expect(document.getElementById('principles')).toBeInTheDocument();
   });
 
   it('renders clean BareDo task demo without fake telemetry and supports task toggle', () => {

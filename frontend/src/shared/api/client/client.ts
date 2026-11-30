@@ -9,7 +9,7 @@ import {
 import type { ApiError } from '../errors/errors.ts';
 import { type MappedError, mapBackendError } from '../errors/errors.ts';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 
 type TokenGetter = () => string | null;
 type UnauthorizedHandler = () => void;
@@ -72,6 +72,10 @@ async function refreshAccessToken(): Promise<void> {
   }
 }
 
+function isPublicAuthEndpoint(url: string): boolean {
+  return /\/auth\/(login|register|refresh)(\?|$)/.test(url);
+}
+
 export const apiClient = ky.create({
   prefix: API_BASE_URL,
   timeout: 10000,
@@ -85,6 +89,10 @@ export const apiClient = ky.create({
   hooks: {
     beforeRequest: [
       async ({ request }) => {
+        if (isPublicAuthEndpoint(request.url)) {
+          return;
+        }
+
         if (isAccessTokenExpired()) {
           try {
             await refreshAccessToken();
@@ -100,32 +108,41 @@ export const apiClient = ky.create({
       },
     ],
     afterResponse: [
-      async ({ request, response, retryCount }) => {
+      async ({ request, options, response, retryCount }) => {
         if (response.ok && customOnServerReady) {
           customOnServerReady();
         }
 
-        // Handle 401 with token refresh (only on first attempt to avoid loops)
-        if (response.status === 401 && retryCount === 0) {
+        if (response.status === 401 && retryCount === 0 && !isPublicAuthEndpoint(request.url)) {
+          let refreshed = false;
           try {
             await refreshAccessToken();
+            refreshed = true;
+          } catch {
+            if (customOnUnauthorized) {
+              customOnUnauthorized();
+            } else {
+              clear();
+            }
+          }
+
+          if (refreshed) {
             const newToken = customGetToken ? customGetToken() : getAccessToken();
             const headers = new Headers(request.headers);
             if (newToken) {
               headers.set('Authorization', `Bearer ${newToken}`);
             }
 
-            // Reintenta la petición original con el token nuevo, sin hooks de auth para evitar loop
             const retryResponse = await ky(String(request.url), {
               method: request.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
               headers,
+              ...(options.body !== undefined ? { body: options.body } : {}),
               timeout: 10000,
               retry: { limit: 0 },
               throwHttpErrors: false,
             });
 
             if (retryResponse.status === 401) {
-              // Token aún inválido tras refresh: no buclear, notificar y normalizar error
               if (customOnUnauthorized) {
                 customOnUnauthorized();
               } else {
@@ -143,13 +160,6 @@ export const apiClient = ky.create({
             }
 
             return retryResponse;
-          } catch {
-            if (customOnUnauthorized) {
-              customOnUnauthorized();
-            } else {
-              clear();
-            }
-            // Fall through to normalize the 401 into a friendly error
           }
         }
 

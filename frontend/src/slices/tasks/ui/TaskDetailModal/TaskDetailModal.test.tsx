@@ -77,4 +77,17 @@ describe('TaskDetailModal component', () => {
     expect(deleteSpy).toHaveBeenCalledWith(mockTask);
     expect(taskState.viewingTaskSignal.value).toBeNull();
   });
+
+  it('supports e and d keyboard shortcuts when not typing in an input', () => {
+    const openEditSpy = vi.spyOn(taskState, 'openEditModal').mockImplementation(() => {});
+    const deleteSpy = vi.spyOn(taskState, 'requestDeleteTask').mockImplementation(() => {});
+    taskState.viewingTaskSignal.value = mockTask;
+    render(<TaskDetailModal />);
+
+    fireEvent.keyDown(window, { key: 'e' });
+    expect(openEditSpy).toHaveBeenCalledWith(mockTask);
+
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(deleteSpy).toHaveBeenCalledWith(mockTask);
+  });
 });

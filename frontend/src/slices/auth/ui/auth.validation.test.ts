@@ -46,5 +46,13 @@ describe('auth.validation', () => {
         'Password must include at least one uppercase letter, one lowercase letter, one number, and one special character (@$!%*?&)'
       );
     });
+
+    it('skips complexity check when requireComplexity is false (login)', () => {
+      expect(validatePasswordField('password123', false)).toBeNull();
+      expect(validatePasswordField('short', false)).toBe('Password must be at least 8 characters');
+      expect(validatePasswordField('a'.repeat(129), false)).toBe(
+        'Password must be 128 characters or less'
+      );
+    });
   });
 });

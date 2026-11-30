@@ -23,21 +23,19 @@ export function LandingFooter(): JSX.Element {
             <span class="landing-brand-divider" aria-hidden="true" />
             <span class="landing-brand-name">BAREDO</span>
           </div>
-          <p class="landing-footer-copy">
-            Fast keyboard-driven productivity client for getting things done.
-          </p>
+          <p class="landing-footer-copy">A task manager built around the keyboard.</p>
         </div>
 
         <div class="landing-footer-col">
           <div class="landing-status-badge">
             <span class="landing-status-dot" aria-hidden="true" />
-            <span>API STATUS: 200 OPERATIONAL</span>
+            <span>INSTANT UPDATES · AUTO ROLLBACK</span>
           </div>
-          <span class="landing-footer-meta">ARCHITECTURE: SIGNALS + OPTIMISTIC UI</span>
+          <span class="landing-footer-meta">PREACT FRONTEND · FLASK API</span>
         </div>
 
         <div class="landing-footer-col landing-footer-right">
-          <span class="landing-footer-creed">CUT THE NOISE. EXECUTE.</span>
+          <span class="landing-footer-creed">BUILT AROUND THE KEYBOARD.</span>
           <div class="landing-footer-links">
             <a
               href="https://github.com/MiguelAngel861/BareDo"

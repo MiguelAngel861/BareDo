@@ -76,9 +76,65 @@ describe('TaskPopoutModal component', () => {
     expect(saveSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'New Test Task',
+        due_date: null,
       }),
       false,
       undefined
     );
+  });
+
+  it('sends due_date as null when clearing due date in edit mode', () => {
+    const saveSpy = vi.spyOn(taskState, 'saveTask').mockResolvedValue(undefined);
+    taskState.isFormModalOpenSignal.value = true;
+    taskState.editingTaskSignal.value = mockTask;
+    render(<TaskPopoutModal />);
+
+    const dueDateInput = screen.getByLabelText(/due date/i);
+    fireEvent.input(dueDateInput, { target: { value: '' } });
+
+    const submitBtn = screen.getByRole('button', { name: /update task/i });
+    fireEvent.click(submitBtn);
+
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Existing Task Title',
+        due_date: null,
+      }),
+      true,
+      '42'
+    );
+  });
+
+  it('validates title and description via schema with 500-char description limit', () => {
+    const saveSpy = vi.spyOn(taskState, 'saveTask').mockResolvedValue(undefined);
+    taskState.isFormModalOpenSignal.value = true;
+    render(<TaskPopoutModal />);
+
+    const descriptionInput = screen.getByLabelText(/description/i);
+    expect(descriptionInput).toHaveAttribute('maxlength', '500');
+
+    const titleInput = screen.getByLabelText(/^title/i);
+    fireEvent.input(titleInput, { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: /create task/i }));
+
+    expect(screen.getByText('Title must be at least 5 characters')).toBeInTheDocument();
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it('resets create form fields and errors when reopened after cancel', () => {
+    taskState.isFormModalOpenSignal.value = true;
+    const { rerender } = render(<TaskPopoutModal />);
+
+    fireEvent.input(screen.getByLabelText(/^title/i), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: /create task/i }));
+    expect(screen.getByText('Title must be at least 5 characters')).toBeInTheDocument();
+
+    taskState.closeFormModal();
+    rerender(<TaskPopoutModal />);
+    taskState.openCreateModal();
+    rerender(<TaskPopoutModal />);
+
+    expect((screen.getByLabelText(/^title/i) as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText('Title must be at least 5 characters')).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,6 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import {
-  Badge,
   Button,
   ConfirmModal,
   EmptyState,
@@ -10,13 +9,14 @@ import {
   showToast,
   TagChip,
 } from '@/shared/ui/index.ts';
-import { tasksSignal } from '@/slices/tasks/tasks.state.ts';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import {
   closeManageTagsModal,
   deleteTagState,
   findOrCreateTag,
   isManageTagsModalOpenSignal,
   normalizeTagName,
+  tagsErrorSignal,
   tagsSignal,
   updateTagState,
 } from '../../tags.state.ts';
@@ -26,13 +26,92 @@ import './ManageTagsModal.css';
 export function ManageTagsModal() {
   const isOpen = isManageTagsModalOpenSignal.value;
   const tags = tagsSignal.value;
-  const tasks = tasksSignal.value;
+  const tagsError = tagsErrorSignal.value;
 
   const [newTagName, setNewTagName] = useState('');
   const [editingTagId, setEditingTagId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState('');
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const newTagInputRef = useRef<HTMLInputElement>(null);
+  const editTagInputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (isOpen) {
+      setSelectedIndex(0);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      listRef.current
+        ?.querySelector('.manage-tag-row--selected')
+        ?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [isOpen, selectedIndex]);
+
+  useEffect(() => {
+    if (selectedIndex >= tags.length && tags.length > 0) {
+      setSelectedIndex(tags.length - 1);
+    }
+  }, [tags.length, selectedIndex]);
+
+  useLayoutEffect(() => {
+    if (editingTagId !== null) {
+      editTagInputRef.current?.focus();
+    }
+  }, [editingTagId]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || tagToDelete !== null || editingTagId !== null) {
+      return;
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (isTypingTarget(e)) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+
+      if (key === 'j' || key === 'arrowdown') {
+        if (tags.length > 0) {
+          e.preventDefault();
+          setSelectedIndex((prev) => (prev + 1) % tags.length);
+        }
+      } else if (key === 'k' || key === 'arrowup') {
+        if (tags.length > 0) {
+          e.preventDefault();
+          setSelectedIndex((prev) => (prev - 1 + tags.length) % tags.length);
+        }
+      } else if (key === 'e') {
+        const selected = tags[selectedIndex];
+        if (selected) {
+          e.preventDefault();
+          setEditingTagId(selected.tag_id);
+          setEditingName(selected.name);
+          setError(null);
+        }
+      } else if (key === 'd' || key === 'delete') {
+        const selected = tags[selectedIndex];
+        if (selected) {
+          e.preventDefault();
+          setTagToDelete(selected);
+        }
+      } else if (key === 'c' || key === '/') {
+        e.preventDefault();
+        newTagInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, tagToDelete, editingTagId, tags, selectedIndex]);
 
   if (!isOpen) {
     return null;
@@ -106,12 +185,6 @@ export function ManageTagsModal() {
     setTagToDelete(null);
   };
 
-  const getTaskCountForTag = (tagId: number): number => {
-    return tasks.filter((t) => t.tags.some((tg) => tg.tag_id === tagId)).length;
-  };
-
-  const taskCountForTagToDelete = tagToDelete ? getTaskCountForTag(tagToDelete.tag_id) : 0;
-
   return (
     <>
       <PopoutModal isOpen={isOpen} onClose={closeManageTagsModal} title="Manage Tags">
@@ -123,11 +196,21 @@ export function ManageTagsModal() {
           <form class="manage-tags-create-bar" onSubmit={handleCreate}>
             <InputField
               id="manage-tags-new-tag"
+              inputRef={newTagInputRef}
               type="text"
               placeholder="Create new tag..."
               maxLength={30}
               value={newTagName}
               onInput={(val) => setNewTagName(val)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  (e.currentTarget as HTMLElement)
+                    .closest<HTMLElement>('.modal-container')
+                    ?.focus();
+                }
+              }}
               aria-label="New tag name"
               className="manage-tags-create-field"
               noMargin={true}
@@ -140,23 +223,31 @@ export function ManageTagsModal() {
           {error && <span class="error-message">{error}</span>}
 
           {tags.length === 0 ? (
-            <EmptyState
-              id="manage-tags-empty"
-              title="// NO TAGS FOUND"
-              description="No tags created yet. Use the field above to add your first tag."
-            />
+            tagsError ? (
+              <EmptyState
+                id="manage-tags-error"
+                title="// FAILED TO LOAD TAGS"
+                description={tagsError}
+              />
+            ) : (
+              <EmptyState
+                id="manage-tags-empty"
+                title="// NO TAGS FOUND"
+                description="No tags created yet. Use the field above to add your first tag."
+              />
+            )
           ) : (
-            <div class="manage-tags-list" role="list">
-              {tags.map((tag) => {
+            <div ref={listRef} class="manage-tags-list" role="list">
+              {tags.map((tag, idx) => {
                 const isEditing = editingTagId === tag.tag_id;
-                const taskCount = getTaskCountForTag(tag.tag_id);
 
                 if (isEditing) {
                   return (
-                    <div key={tag.tag_id} class="manage-tag-row">
+                    <div key={tag.tag_id} class="manage-tag-row manage-tag-row--selected">
                       <div class="manage-tag-edit-form">
                         <InputField
                           id={`manage-tag-edit-${tag.tag_id}`}
+                          inputRef={editTagInputRef}
                           type="text"
                           maxLength={30}
                           value={editingName}
@@ -166,7 +257,13 @@ export function ManageTagsModal() {
                               e.preventDefault();
                               handleSaveEdit(tag.tag_id);
                             } else if (e.key === 'Escape') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              const modal = (e.currentTarget as HTMLElement).closest<HTMLElement>(
+                                '.modal-container'
+                              );
                               cancelEdit();
+                              modal?.focus();
                             }
                           }}
                           aria-label={`Edit tag ${tag.name}`}
@@ -191,12 +288,18 @@ export function ManageTagsModal() {
                 }
 
                 return (
-                  <div key={tag.tag_id} class="manage-tag-row" role="listitem">
+                  <div
+                    key={tag.tag_id}
+                    class={`manage-tag-row ${idx === selectedIndex ? 'manage-tag-row--selected' : ''}`.trim()}
+                    role="listitem"
+                    onMouseMove={() => {
+                      if (selectedIndex !== idx) {
+                        setSelectedIndex(idx);
+                      }
+                    }}
+                  >
                     <div class="manage-tag-info">
                       <TagChip name={tag.name} variant="default" size="sm" />
-                      <Badge variant="default" size="sm">
-                        {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
-                      </Badge>
                     </div>
 
                     <div class="manage-tag-actions">
@@ -230,7 +333,7 @@ export function ManageTagsModal() {
       <ConfirmModal
         isOpen={Boolean(tagToDelete)}
         title="Delete Tag"
-        message={`Are you sure you want to delete tag "#${tagToDelete?.name}"? It will be removed from ${taskCountForTagToDelete} task(s). This action cannot be undone.`}
+        message={`Are you sure you want to delete tag "#${tagToDelete?.name}"? It will be removed from all associated tasks. This action cannot be undone.`}
         confirmLabel="Delete Tag"
         cancelLabel="Cancel"
         onConfirm={handleConfirmDelete}

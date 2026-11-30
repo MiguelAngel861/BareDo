@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import {
   Button,
@@ -7,6 +8,8 @@ import {
   showToast,
   TagChip,
 } from '@/shared/ui/index.ts';
+import { formatDateTime } from '@/shared/utils/date.ts';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import {
   cancelEmptyTrash,
   cancelPermanentDeleteTask,
@@ -21,6 +24,7 @@ import {
   requestEmptyTrash,
   requestPermanentDeleteTask,
   restoreTaskAction,
+  trashErrorSignal,
   trashPaginationSignal,
   trashTasksSignal,
 } from '../../tasks.state.ts';
@@ -31,30 +35,94 @@ export function TrashModal() {
   const isOpen = isTrashModalOpenSignal.value;
   const tasks = trashTasksSignal.value;
   const isLoading = isLoadingTrashSignal.value;
+  const trashError = trashErrorSignal.value;
   const pagination = trashPaginationSignal.value;
   const taskToPurge = permanentDeletingTaskSignal.value;
   const isConfirmEmptyOpen = isConfirmEmptyTrashOpenSignal.value;
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (isOpen) {
+      setSelectedIndex(0);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      listRef.current
+        ?.querySelector('.trash-item-row--selected')
+        ?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [isOpen, selectedIndex]);
+
+  useEffect(() => {
+    if (selectedIndex >= tasks.length && tasks.length > 0) {
+      setSelectedIndex(tasks.length - 1);
+    }
+  }, [tasks.length, selectedIndex]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || taskToPurge !== null || isConfirmEmptyOpen) {
+      return;
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (isTypingTarget(e)) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+
+      if (key === 'j' || key === 'arrowdown') {
+        if (tasks.length > 0) {
+          e.preventDefault();
+          setSelectedIndex((prev) => (prev + 1) % tasks.length);
+        }
+      } else if (key === 'k' || key === 'arrowup') {
+        if (tasks.length > 0) {
+          e.preventDefault();
+          setSelectedIndex((prev) => (prev - 1 + tasks.length) % tasks.length);
+        }
+      } else if (key === 'r') {
+        const selected = tasks[selectedIndex];
+        if (selected) {
+          e.preventDefault();
+          restoreTaskAction(selected)
+            .then(() => showToast('Task restored', 'success'))
+            .catch((err) =>
+              showToast(`Error: ${getErrorMessage(err, 'Failed to restore task')}`, 'error')
+            );
+        }
+      } else if (key === 'd' || key === 'delete') {
+        const selected = tasks[selectedIndex];
+        if (selected) {
+          e.preventDefault();
+          requestPermanentDeleteTask(selected);
+        }
+      } else if (key === 'h' || key === 'arrowleft') {
+        if (pagination.has_prev) {
+          e.preventDefault();
+          loadTrashTasks(pagination.page - 1);
+        }
+      } else if (key === 'l' || key === 'arrowright') {
+        if (pagination.has_next) {
+          e.preventDefault();
+          loadTrashTasks(pagination.page + 1);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, taskToPurge, isConfirmEmptyOpen, tasks, selectedIndex, pagination]);
 
   if (!isOpen) {
     return null;
   }
-
-  const formatDeletedDate = (dateStr?: string | null): string => {
-    if (!dateStr) {
-      return '';
-    }
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
 
   const handleRestore = async (task: Task) => {
     try {
@@ -113,18 +181,33 @@ export function TrashModal() {
               <p class="trash-empty-title">{'// LOADING TRASH...'}</p>
             </div>
           ) : tasks.length === 0 ? (
-            <EmptyState
-              title="// TRASH IS EMPTY"
-              description="No discarded tasks. Items moved to trash will appear here."
-            />
+            trashError ? (
+              <EmptyState title="// FAILED TO LOAD TRASH" description={trashError} />
+            ) : (
+              <EmptyState
+                title="// TRASH IS EMPTY"
+                description="No discarded tasks. Items moved to trash will appear here."
+              />
+            )
           ) : (
-            <div class="trash-list" role="list">
-              {tasks.map((task) => (
-                <div key={task.task_id} class="trash-item-row" role="listitem">
+            <div ref={listRef} class="trash-list" role="list">
+              {tasks.map((task, idx) => (
+                <div
+                  key={task.task_id}
+                  class={`trash-item-row ${idx === selectedIndex ? 'trash-item-row--selected' : ''}`.trim()}
+                  role="listitem"
+                  onMouseMove={() => {
+                    if (selectedIndex !== idx) {
+                      setSelectedIndex(idx);
+                    }
+                  }}
+                >
                   <div class="trash-item-info">
                     <span class="trash-item-title">{task.title}</span>
                     <div class="trash-item-meta">
-                      {task.deleted_at && <span>DELETED {formatDeletedDate(task.deleted_at)}</span>}
+                      {task.deleted_at && (
+                        <span>DELETED {formatDateTime(task.deleted_at, '')}</span>
+                      )}
                       {task.tags && task.tags.length > 0 && (
                         <div class="trash-item-tags">
                           {task.tags.map((tag) => (

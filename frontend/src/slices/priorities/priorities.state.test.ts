@@ -3,7 +3,7 @@ import {
   getPriorityBadgeVariant,
   getPriorityDescription,
   getPriorityLabel,
-  priorityDescriptionsSignal,
+  prioritiesSignal,
 } from './priorities.state.ts';
 
 describe('priorities.state helpers', () => {
@@ -13,8 +13,10 @@ describe('priorities.state helpers', () => {
     expect(getPriorityLabel(999)).toBe('Priority 999');
   });
 
-  it('returns description from priorityDescriptionsSignal or empty string', () => {
-    priorityDescriptionsSignal.value = new Map([[1, 'Low priority description']]);
+  it('returns description from prioritiesSignal or empty string', () => {
+    prioritiesSignal.value = [
+      { priority_id: 1, name: 'Low', level: 1, description: 'Low priority description' },
+    ];
     expect(getPriorityDescription(1)).toBe('Low priority description');
     expect(getPriorityDescription(2)).toBe('');
   });
@@ -29,7 +31,7 @@ describe('priorities.state helpers', () => {
 
   it('fetchPriorities updates signals on successful response', async () => {
     const { prioritiesApi } = await import('./priorities.api.ts');
-    const { fetchPriorities, prioritiesSignal } = await import('./priorities.state.ts');
+    const { fetchPriorities } = await import('./priorities.state.ts');
 
     const mockPriorities = [{ priority_id: 1, name: 'Urgent', level: 1, description: 'Do it now' }];
     vi.spyOn(prioritiesApi, 'list').mockResolvedValueOnce({ priorities: mockPriorities });
@@ -37,18 +39,26 @@ describe('priorities.state helpers', () => {
     await fetchPriorities();
 
     expect(prioritiesSignal.value).toEqual(mockPriorities);
-    expect(priorityDescriptionsSignal.value.get(1)).toBe('Do it now');
+    expect(getPriorityDescription(1)).toBe('Do it now');
   });
 
-  it('fetchPriorities keeps current priorities on error', async () => {
+  it('fetchPriorities keeps current priorities on error and reports error via signal and toast', async () => {
+    const { toastsSignal } = await import('@/shared/ui/Toast/toast.state.ts');
     const { prioritiesApi } = await import('./priorities.api.ts');
-    const { fetchPriorities, prioritiesSignal } = await import('./priorities.state.ts');
+    const { fetchPriorities, prioritiesErrorSignal, prioritiesSignal } = await import(
+      './priorities.state.ts'
+    );
 
+    const before = toastsSignal.value.length;
     const currentPriorities = [...prioritiesSignal.value];
     vi.spyOn(prioritiesApi, 'list').mockRejectedValueOnce(new Error('Network failure'));
 
     await fetchPriorities();
 
     expect(prioritiesSignal.value).toEqual(currentPriorities);
+    expect(prioritiesErrorSignal.value).toBe('Network failure');
+    const added = toastsSignal.value.slice(before);
+    expect(added).toHaveLength(1);
+    expect(added[0]?.type).toBe('error');
   });
 });

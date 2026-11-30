@@ -56,12 +56,7 @@ export const tasksApi = {
     return apiClient.get('tasks', { searchParams }).json<TaskListResponse>();
   },
 
-  get: (taskId: TaskId): Promise<Task> => apiClient.get(`tasks/${taskId}`).json<Task>(),
-
   create: (data: TaskCreate): Promise<Task> => apiClient.post('tasks', { json: data }).json<Task>(),
-
-  update: (taskId: TaskId, data: TaskUpdate): Promise<Task> =>
-    apiClient.put(`tasks/${taskId}`, { json: data }).json<Task>(),
 
   patch: (taskId: TaskId, data: Partial<TaskUpdate>): Promise<Task> =>
     apiClient.patch(`tasks/${taskId}`, { json: data }).json<Task>(),
@@ -93,9 +88,6 @@ export const tasksApi = {
   permanentDelete: (taskId: TaskId) => apiClient.delete(`tasks/${taskId}/permanent`),
 
   emptyTrash: () => apiClient.delete('tasks/trash'),
-
-  listSubtasks: (taskId: TaskId): Promise<{ subtasks: Subtask[] }> =>
-    apiClient.get(`tasks/${taskId}/subtasks`).json<{ subtasks: Subtask[] }>(),
 
   createSubtask: (taskId: TaskId, data: SubtaskCreate): Promise<Subtask> =>
     apiClient.post(`tasks/${taskId}/subtasks`, { json: data }).json<Subtask>(),

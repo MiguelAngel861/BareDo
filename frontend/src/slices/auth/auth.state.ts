@@ -2,33 +2,12 @@ import { signal } from '@preact/signals';
 import { clear, getAccessToken, hasToken, setTokens } from '@/shared/api/auth/index.ts';
 import { configureApiAuth } from '@/shared/api/client/index.ts';
 import { showToast } from '@/shared/ui/Toast/toast.state.ts';
-import { tagsSignal } from '@/slices/tags/tags.state.ts';
-import {
-  filtersSignal,
-  paginationSignal,
-  tasksSignal,
-  trashCountSignal,
-  trashTasksSignal,
-} from '@/slices/tasks/tasks.state.ts';
+import { closeCommandPalette } from '@/slices/command-palette/command-palette.state.ts';
+import { prioritiesErrorSignal } from '@/slices/priorities/priorities.state.ts';
+import { resetTagsState } from '@/slices/tags/tags.state.ts';
+import { resetTasksState } from '@/slices/tasks/tasks.state.ts';
 import { authApi } from './auth.api.ts';
 import type { User } from './auth.types.ts';
-
-const DEFAULT_FILTERS = {
-  page: 1,
-  per_page: 5,
-  title: '',
-  completed: undefined,
-  priority_id: undefined,
-  tag_ids: undefined,
-};
-const DEFAULT_PAGINATION = {
-  page: 1,
-  per_page: 5,
-  total_pages: 1,
-  total_items: 0,
-  has_prev: false,
-  has_next: false,
-};
 
 export interface AuthState {
   token: string | null;
@@ -46,7 +25,10 @@ export const authSignal = signal<AuthState>({
   isLoading: hasToken(), // Si tiene token, carga su perfil de usuario
 });
 
+let serverReadyEmitted = false;
+
 export function logout(): void {
+  serverReadyEmitted = false;
   clear();
   authSignal.value = {
     token: null,
@@ -54,13 +36,10 @@ export function logout(): void {
     isAuthenticated: false,
     isLoading: false,
   };
-  // Resetear estado de dominio para evitar fugas de datos entre usuarios tras logout
-  tasksSignal.value = [];
-  trashTasksSignal.value = [];
-  trashCountSignal.value = 0;
-  filtersSignal.value = DEFAULT_FILTERS;
-  paginationSignal.value = DEFAULT_PAGINATION;
-  tagsSignal.value = [];
+  resetTasksState();
+  resetTagsState();
+  closeCommandPalette();
+  prioritiesErrorSignal.value = null;
 }
 
 // Conectar el cliente HTTP Ky con el estado reactivo sin dependencias circulares
@@ -75,7 +54,8 @@ configureApiAuth(
     };
   },
   () => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !serverReadyEmitted) {
+      serverReadyEmitted = true;
       window.dispatchEvent(new CustomEvent('server-ready'));
     }
   }

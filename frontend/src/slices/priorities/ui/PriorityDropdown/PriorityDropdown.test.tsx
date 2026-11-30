@@ -1,9 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  prioritiesSignal,
-  priorityDescriptionsSignal,
-} from '@/slices/priorities/priorities.state.ts';
+import { prioritiesSignal } from '@/slices/priorities/priorities.state.ts';
 import { PriorityDropdown } from './PriorityDropdown.tsx';
 
 describe('PriorityDropdown component', () => {
@@ -12,10 +9,6 @@ describe('PriorityDropdown component', () => {
       { priority_id: 1, name: 'Urgent', level: 1, description: 'Urgent level' },
       { priority_id: 2, name: 'Normal', level: 2, description: 'Normal level' },
     ];
-    priorityDescriptionsSignal.value = new Map([
-      [1, 'Urgent level'],
-      [2, 'Normal level'],
-    ]);
   });
 
   it('renders options based on prioritiesSignal', () => {

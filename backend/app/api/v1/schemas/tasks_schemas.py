@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -16,7 +16,7 @@ class TaskBody(TaskBase):
     task_id: int
     user_id: int
     completed: bool
-    due_date: datetime
+    due_date: datetime | None = None
     created_at: datetime
     updated_at: datetime
     deleted_at: datetime | None = None
@@ -41,7 +41,7 @@ class TaskResponse(BaseModel):
 
 class TaskCreate(TaskBase):
     completed: bool = Field(default=False)
-    due_date: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    due_date: datetime | None = None
     tag_ids: list[int] | None = Field(default=None, max_length=7)
     subtasks: list[SubtaskCreate] | None = Field(default=None)
 
@@ -50,7 +50,7 @@ class TaskCreate(TaskBase):
 
 class TaskUpdate(TaskBase):
     completed: bool
-    due_date: datetime
+    due_date: datetime | None = None
     tag_ids: list[int] | None = Field(default=None, max_length=7)
 
     model_config = ConfigDict(extra="forbid")

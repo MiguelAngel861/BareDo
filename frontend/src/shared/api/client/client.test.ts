@@ -149,4 +149,120 @@ describe('apiClient', () => {
     await apiClient.get('auth/me').json();
     expect(onServerReady).toHaveBeenCalledTimes(1);
   });
+
+  it('preserves JSON request body when retrying POST after 401 token refresh', async () => {
+    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', validToken);
+    localStorage.setItem('refresh_token', 'rt');
+    configureApiAuth(() => localStorage.getItem('access_token'), vi.fn(), vi.fn(), vi.fn());
+
+    const capturedPostBodies: string[] = [];
+    mockFetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      if (req.url.includes('auth/refresh')) {
+        return new Response(JSON.stringify({ access_token: 'new-at', refresh_token: 'new-rt' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      const bodyText = await req.clone().text();
+      capturedPostBodies.push(bodyText);
+      if (capturedPostBodies.length === 1) {
+        return new Response(null, { status: 401 });
+      }
+      return new Response(JSON.stringify({ task_id: 1, title: 'Saved task' }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+
+    const result = await apiClient
+      .post('tasks', { json: { title: 'Saved task' } })
+      .json<{ task_id: number; title: string }>();
+
+    expect(result).toEqual({ task_id: 1, title: 'Saved task' });
+    expect(capturedPostBodies).toEqual(['{"title":"Saved task"}', '{"title":"Saved task"}']);
+  });
+
+  it('does not log out user when retried request after 401 refresh returns a non-401 error (e.g. 422)', async () => {
+    const onUnauthorized = vi.fn();
+    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', validToken);
+    localStorage.setItem('refresh_token', 'rt');
+    configureApiAuth(() => localStorage.getItem('access_token'), onUnauthorized, vi.fn(), vi.fn());
+
+    mockFetch
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'new-at', refresh_token: 'new-rt' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid title',
+            status: 422,
+          }),
+          {
+            status: 422,
+            headers: { 'content-type': 'application/json' },
+          }
+        )
+      );
+
+    await expect(apiClient.post('tasks', { json: { title: 'a' } }).json()).rejects.toMatchObject({
+      status: 422,
+      code: 'VALIDATION_ERROR',
+    });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('does not trigger refresh or logout when /auth/login returns 401', async () => {
+    const onUnauthorized = vi.fn();
+    localStorage.setItem('refresh_token', 'stale-rt');
+    configureApiAuth(() => null, onUnauthorized, vi.fn(), vi.fn());
+
+    mockFetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ code: 'UNAUTHORIZED', message: 'Bad credentials', status: 401 }),
+        {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        }
+      )
+    );
+
+    await expect(
+      apiClient.post('auth/login', { json: { username: 'u', password: 'wrongpassword' } }).json()
+    ).rejects.toMatchObject({ status: 401 });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('does not log out when retried request fails with a network error after refresh succeeds', async () => {
+    const onUnauthorized = vi.fn();
+    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', validToken);
+    localStorage.setItem('refresh_token', 'rt');
+    configureApiAuth(() => localStorage.getItem('access_token'), onUnauthorized, vi.fn(), vi.fn());
+
+    mockFetch
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'new-at', refresh_token: 'new-rt' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(apiClient.post('tasks', { json: { title: 'Saved task' } }).json()).rejects.toThrow(
+      /network error/i
+    );
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
 });

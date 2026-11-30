@@ -75,4 +75,35 @@ describe('CommandPalette component', () => {
     fireEvent.click(closeBtn);
     expect(isCommandPaletteOpenSignal.value).toBe(false);
   });
+
+  it('includes Open trash bin and navigates with Ctrl+J / Ctrl+P', () => {
+    openCommandPalette();
+    render(<CommandPalette />);
+
+    expect(screen.getByText('Open trash bin')).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText('Type a command or search tasks...');
+    fireEvent.keyDown(input, { key: 'j', ctrlKey: true });
+    const options = screen.getAllByRole('option');
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(input, { key: 'p', ctrlKey: true });
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('does not re-attach global keydown listener on signal updates while closed', () => {
+    const addSpy = vi.spyOn(window, 'addEventListener');
+    render(<CommandPalette />);
+
+    const initialKeydownAdds = addSpy.mock.calls.filter(([evt]) => evt === 'keydown').length;
+    expect(initialKeydownAdds).toBe(1);
+
+    tagsSignal.value = [
+      { tag_id: 1, name: 'one' },
+      { tag_id: 2, name: 'two' },
+    ];
+
+    const afterSignalAdds = addSpy.mock.calls.filter(([evt]) => evt === 'keydown').length;
+    expect(afterSignalAdds).toBe(1);
+  });
 });

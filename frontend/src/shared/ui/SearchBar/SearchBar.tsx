@@ -1,61 +1,39 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import { CloseIcon } from '../CloseIcon/index.ts';
 import './SearchBar.css';
 
 export interface SearchBarProps {
   id?: string;
-  name?: string;
   value?: string;
-  defaultValue?: string;
   placeholder?: string;
   ariaLabel?: string;
   debounceMs?: number;
   shortcutHint?: string;
   enableGlobalShortcut?: boolean;
-  disabled?: boolean;
-  isLoading?: boolean;
-  className?: string;
   onSearch?: (query: string) => void;
-  onImmediateChange?: (value: string) => void;
-  onClear?: () => void;
-  onKeyDown?: (e: KeyboardEvent) => void;
-  onFocus?: (e: FocusEvent) => void;
-  onBlur?: (e: FocusEvent) => void;
 }
 
 export function SearchBar({
   id = 'global-search-bar',
-  name = 'search',
   value,
-  defaultValue = '',
   placeholder = 'Search tasks...',
   ariaLabel = 'Search tasks',
   debounceMs = 300,
   shortcutHint = '/',
   enableGlobalShortcut = true,
-  disabled = false,
-  isLoading = false,
-  className = '',
   onSearch,
-  onImmediateChange,
-  onClear,
-  onKeyDown,
-  onFocus,
-  onBlur,
 }: SearchBarProps) {
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState<string>(value ?? defaultValue);
+  const [internalValue, setInternalValue] = useState<string>(value ?? '');
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<number | null>(null);
 
-  const currentValue = isControlled ? value : internalValue;
-
   useEffect(() => {
-    if (isControlled && value !== undefined) {
+    if (value !== undefined) {
       setInternalValue(value);
     }
-  }, [isControlled, value]);
+  }, [value]);
 
   useEffect(() => {
     return () => {
@@ -66,24 +44,12 @@ export function SearchBar({
   }, []);
 
   useEffect(() => {
-    if (!enableGlobalShortcut || disabled) {
+    if (!enableGlobalShortcut) {
       return;
     }
 
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== shortcutHint) {
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      const isEditable =
-        target?.isContentEditable ||
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select';
-
-      if (isEditable) {
+      if (e.key !== shortcutHint || isTypingTarget(e)) {
         return;
       }
 
@@ -101,7 +67,7 @@ export function SearchBar({
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [enableGlobalShortcut, shortcutHint, disabled]);
+  }, [enableGlobalShortcut, shortcutHint]);
 
   const triggerSearch = (query: string) => {
     if (debounceTimerRef.current !== null) {
@@ -113,10 +79,7 @@ export function SearchBar({
 
   const handleInput = (e: Event) => {
     const val = (e.target as HTMLInputElement).value;
-    if (!isControlled) {
-      setInternalValue(val);
-    }
-    onImmediateChange?.(val);
+    setInternalValue(val);
 
     if (debounceTimerRef.current !== null) {
       window.clearTimeout(debounceTimerRef.current);
@@ -129,62 +92,31 @@ export function SearchBar({
   };
 
   const handleKeyDownInternal = (e: KeyboardEvent) => {
-    onKeyDown?.(e);
-
     if (e.key === 'Enter') {
       e.preventDefault();
-      triggerSearch(currentValue.trim());
+      triggerSearch(internalValue.trim());
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
 
-      if (currentValue) {
-        if (!isControlled) {
-          setInternalValue('');
-        }
-        onImmediateChange?.('');
+      if (internalValue) {
+        setInternalValue('');
         triggerSearch('');
-        onClear?.();
       }
       inputRef.current?.blur();
     }
   };
 
   const handleClearClick = () => {
-    if (disabled) {
-      return;
-    }
-    if (!isControlled) {
-      setInternalValue('');
-    }
-    onImmediateChange?.('');
+    setInternalValue('');
     triggerSearch('');
-    onClear?.();
     inputRef.current?.focus();
   };
 
-  const handleFocus = (e: FocusEvent) => {
-    setIsFocused(true);
-    onFocus?.(e);
-  };
-
-  const handleBlur = (e: FocusEvent) => {
-    setIsFocused(false);
-    onBlur?.(e);
-  };
-
-  const containerClasses = [
-    'search-bar-container',
-    disabled ? 'search-bar-container--disabled' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  const hasValue = Boolean(currentValue && currentValue.length > 0);
+  const hasValue = internalValue.length > 0;
 
   return (
-    <div class={containerClasses} role="search" aria-label={ariaLabel}>
+    <div class="search-bar-container" role="search" aria-label={ariaLabel}>
       <span class="search-bar-icon-wrap" aria-hidden="true">
         <svg class="search-bar-icon" viewBox="0 0 24 24" role="img" aria-label="Search icon">
           <title>Search</title>
@@ -197,24 +129,20 @@ export function SearchBar({
         ref={inputRef}
         type="search"
         id={id}
-        name={name}
         class="search-bar-input"
-        value={currentValue}
+        value={internalValue}
         placeholder={placeholder}
-        disabled={disabled}
         autoComplete="off"
         spellcheck={false}
         aria-label={ariaLabel}
         onInput={handleInput}
         onKeyDown={handleKeyDownInternal}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
       />
 
       <div class="search-bar-actions">
-        {isLoading && <span class="search-bar-spinner" role="status" aria-label="Loading..." />}
-
-        {hasValue && !disabled && (
+        {hasValue && (
           <button
             type="button"
             class="search-bar-clear-btn"

@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import { showToast } from '@/shared/ui/Toast/toast.state.ts';
+import { onTagMutation } from '@/slices/tags/tags.state.ts';
 import { tasksApi } from './tasks.api.ts';
 import type {
   PaginationMeta,
@@ -13,26 +14,37 @@ import type {
   TaskUpdate,
 } from './tasks.types.ts';
 
-export const tasksSignal = signal<Task[]>([]);
-export const isLoadingTasksSignal = signal<boolean>(false);
-
-export const paginationSignal = signal<PaginationMeta>({
+const DEFAULT_PAGINATION: PaginationMeta = {
   page: 1,
   per_page: 5,
   total_pages: 1,
   total_items: 0,
   has_prev: false,
   has_next: false,
-});
+};
 
-export const filtersSignal = signal<Partial<TaskListParams>>({
+const DEFAULT_FILTERS: Partial<TaskListParams> = {
   page: 1,
   per_page: 5,
   title: '',
   completed: undefined,
   priority_id: undefined,
   tag_ids: undefined,
-});
+};
+
+const DEFAULT_TRASH_PAGINATION: PaginationMeta = {
+  page: 1,
+  per_page: 10,
+  total_pages: 1,
+  total_items: 0,
+  has_prev: false,
+  has_next: false,
+};
+
+export const tasksSignal = signal<Task[]>([]);
+export const isLoadingTasksSignal = signal<boolean>(false);
+export const paginationSignal = signal<PaginationMeta>({ ...DEFAULT_PAGINATION });
+export const filtersSignal = signal<Partial<TaskListParams>>({ ...DEFAULT_FILTERS });
 
 export const editingTaskSignal = signal<Task | null>(null);
 export const isFormModalOpenSignal = signal<boolean>(false);
@@ -43,18 +55,64 @@ export const selectedTaskIdSignal = signal<TaskId | null>(null);
 
 export const trashTasksSignal = signal<Task[]>([]);
 export const trashCountSignal = signal<number>(0);
+export const trashErrorSignal = signal<string | null>(null);
 export const isTrashModalOpenSignal = signal<boolean>(false);
 export const isLoadingTrashSignal = signal<boolean>(false);
-export const trashPaginationSignal = signal<PaginationMeta>({
-  page: 1,
-  per_page: 10,
-  total_pages: 1,
-  total_items: 0,
-  has_prev: false,
-  has_next: false,
-});
+export const trashPaginationSignal = signal<PaginationMeta>({ ...DEFAULT_TRASH_PAGINATION });
 export const permanentDeletingTaskSignal = signal<Task | null>(null);
 export const isConfirmEmptyTrashOpenSignal = signal<boolean>(false);
+
+export function resetTasksState(): void {
+  tasksSignal.value = [];
+  trashTasksSignal.value = [];
+  trashCountSignal.value = 0;
+  trashErrorSignal.value = null;
+  filtersSignal.value = { ...DEFAULT_FILTERS };
+  paginationSignal.value = { ...DEFAULT_PAGINATION };
+  trashPaginationSignal.value = { ...DEFAULT_TRASH_PAGINATION };
+  selectedTaskIdSignal.value = null;
+  viewingTaskSignal.value = null;
+  editingTaskSignal.value = null;
+  deletingTaskSignal.value = null;
+  isFormModalOpenSignal.value = false;
+  isTrashModalOpenSignal.value = false;
+  isShortcutHelpModalOpenSignal.value = false;
+  permanentDeletingTaskSignal.value = null;
+  isConfirmEmptyTrashOpenSignal.value = false;
+}
+
+onTagMutation((event) => {
+  const mapTags =
+    event.type === 'updated'
+      ? (tags: Task['tags']) => tags.map((t) => (t.tag_id === event.tag.tag_id ? event.tag : t))
+      : (tags: Task['tags']) => tags.filter((t) => t.tag_id !== event.tagId);
+
+  tasksSignal.value = tasksSignal.value.map((task) => ({
+    ...task,
+    tags: mapTags(task.tags),
+  }));
+  trashTasksSignal.value = trashTasksSignal.value.map((task) => ({
+    ...task,
+    tags: mapTags(task.tags),
+  }));
+  if (viewingTaskSignal.value) {
+    viewingTaskSignal.value = {
+      ...viewingTaskSignal.value,
+      tags: mapTags(viewingTaskSignal.value.tags),
+    };
+  }
+  if (editingTaskSignal.value) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      tags: mapTags(editingTaskSignal.value.tags),
+    };
+  }
+
+  if (event.type === 'deleted' && filtersSignal.value.tag_ids?.includes(event.tagId)) {
+    const remaining = filtersSignal.value.tag_ids.filter((id) => id !== event.tagId);
+    setFilters({ tag_ids: remaining.length > 0 ? remaining : undefined });
+  }
+});
 
 export function selectNextTask(): void {
   const tasks = tasksSignal.value;
@@ -96,13 +154,18 @@ export function closeShortcutHelpModal(): void {
   isShortcutHelpModalOpenSignal.value = false;
 }
 
+let loadTasksRequestId = 0;
+
 export async function loadTasks(): Promise<void> {
+  const requestId = ++loadTasksRequestId;
   isLoadingTasksSignal.value = true;
   try {
     const res = await tasksApi.list(filtersSignal.value);
+    if (requestId !== loadTasksRequestId) {
+      return;
+    }
     tasksSignal.value = res.tasks;
     paginationSignal.value = res.meta;
-    fetchTrashCount();
     if (res.tasks.length > 0) {
       const stillExists = res.tasks.some(
         (t) => String(t.task_id) === String(selectedTaskIdSignal.value)
@@ -114,42 +177,41 @@ export async function loadTasks(): Promise<void> {
       selectedTaskIdSignal.value = null;
     }
   } catch (err) {
+    if (requestId !== loadTasksRequestId) {
+      return;
+    }
     showToast(getErrorMessage(err, 'No se pudieron cargar las tareas'), 'error');
   } finally {
-    isLoadingTasksSignal.value = false;
+    if (requestId === loadTasksRequestId) {
+      isLoadingTasksSignal.value = false;
+    }
   }
 }
 
-let searchDebounceTimeout: number | null = null;
-
-export function setSearch(title: string, immediate = false): void {
-  if (searchDebounceTimeout) {
-    clearTimeout(searchDebounceTimeout);
-    searchDebounceTimeout = null;
-  }
-
-  const applySearch = () => {
-    filtersSignal.value = {
-      ...filtersSignal.value,
-      title: title.trim() || undefined,
-      page: 1,
-    };
-    loadTasks();
+export function setSearch(title: string): void {
+  filtersSignal.value = {
+    ...filtersSignal.value,
+    title: title.trim() || undefined,
+    page: 1,
   };
+  loadTasks();
+}
 
-  if (immediate) {
-    applySearch();
-  } else {
-    searchDebounceTimeout = window.setTimeout(applySearch, 300);
-  }
+export function setFilters(partial: Partial<TaskListParams>): void {
+  filtersSignal.value = {
+    ...filtersSignal.value,
+    ...partial,
+    page: 1,
+  };
+  loadTasks();
 }
 
 export function setFilter<K extends keyof TaskListParams>(key: K, value: TaskListParams[K]): void {
-  filtersSignal.value = {
-    ...filtersSignal.value,
-    [key]: value,
-    page: 1,
-  };
+  setFilters({ [key]: value });
+}
+
+export function clearFilters(): void {
+  filtersSignal.value = { ...DEFAULT_FILTERS };
   loadTasks();
 }
 
@@ -188,6 +250,15 @@ export async function toggleTaskComplete(task: Task): Promise<boolean> {
       viewingTaskSignal.value = { ...viewingTaskSignal.value, completed: previousStatus };
     }
     throw err;
+  }
+}
+
+export async function toggleTaskWithToast(task: Task): Promise<void> {
+  try {
+    const isCompleted = await toggleTaskComplete(task);
+    showToast(isCompleted ? 'Task marked as completed' : 'Task marked as pending', 'success');
+  } catch {
+    showToast('Failed to update status', 'error');
   }
 }
 
@@ -283,13 +354,16 @@ export async function fetchTrashCount(): Promise<void> {
 
 export async function loadTrashTasks(page = 1): Promise<void> {
   isLoadingTrashSignal.value = true;
+  trashErrorSignal.value = null;
   try {
     const res = await tasksApi.listTrash({ page, per_page: 10 });
     trashTasksSignal.value = res.tasks;
     trashPaginationSignal.value = res.meta;
     trashCountSignal.value = res.meta.total_items;
-  } catch {
-    // Keep existing count/tasks on error
+  } catch (err) {
+    const message = getErrorMessage(err, 'Failed to load trash');
+    trashErrorSignal.value = message;
+    showToast(message, 'error');
   } finally {
     isLoadingTrashSignal.value = false;
   }
@@ -352,14 +426,7 @@ export async function executeEmptyTrash(): Promise<void> {
   await tasksApi.emptyTrash();
   trashTasksSignal.value = [];
   trashCountSignal.value = 0;
-  trashPaginationSignal.value = {
-    page: 1,
-    per_page: 10,
-    total_pages: 1,
-    total_items: 0,
-    has_prev: false,
-    has_next: false,
-  };
+  trashPaginationSignal.value = { ...DEFAULT_TRASH_PAGINATION };
 }
 
 export async function addSubtaskAction(taskId: TaskId, title: string): Promise<Subtask | null> {
@@ -368,13 +435,20 @@ export async function addSubtaskAction(taskId: TaskId, title: string): Promise<S
     return null;
   }
   const created = await tasksApi.createSubtask(taskId, { title: cleanTitle, completed: false });
+  const appendSubtask = (subtasks?: Subtask[]) => [...(subtasks || []), created];
   tasksSignal.value = tasksSignal.value.map((t) =>
-    t.task_id === taskId ? { ...t, subtasks: [...(t.subtasks || []), created] } : t
+    t.task_id === taskId ? { ...t, subtasks: appendSubtask(t.subtasks) } : t
   );
   if (viewingTaskSignal.value?.task_id === taskId) {
     viewingTaskSignal.value = {
       ...viewingTaskSignal.value,
-      subtasks: [...(viewingTaskSignal.value.subtasks || []), created],
+      subtasks: appendSubtask(viewingTaskSignal.value.subtasks),
+    };
+  }
+  if (editingTaskSignal.value?.task_id === taskId) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      subtasks: appendSubtask(editingTaskSignal.value.subtasks),
     };
   }
   return created;
@@ -394,6 +468,12 @@ export async function toggleSubtaskAction(taskId: TaskId, subtask: Subtask): Pro
       subtasks: updateList(viewingTaskSignal.value.subtasks || []),
     };
   }
+  if (editingTaskSignal.value?.task_id === taskId) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      subtasks: updateList(editingTaskSignal.value.subtasks || []),
+    };
+  }
 
   try {
     await tasksApi.updateSubtask(taskId, subtask.subtask_id, { completed: newStatus });
@@ -411,12 +491,19 @@ export async function toggleSubtaskAction(taskId: TaskId, subtask: Subtask): Pro
         subtasks: rollbackList(viewingTaskSignal.value.subtasks || []),
       };
     }
+    if (editingTaskSignal.value?.task_id === taskId) {
+      editingTaskSignal.value = {
+        ...editingTaskSignal.value,
+        subtasks: rollbackList(editingTaskSignal.value.subtasks || []),
+      };
+    }
     throw err;
   }
 }
 
 export async function deleteSubtaskAction(taskId: TaskId, subtaskId: SubtaskId): Promise<void> {
   const previousViewing = viewingTaskSignal.value;
+  const previousEditing = editingTaskSignal.value;
   const previousTasks = [...tasksSignal.value];
 
   const filterList = (subtasks: Subtask[]) => subtasks.filter((s) => s.subtask_id !== subtaskId);
@@ -430,12 +517,19 @@ export async function deleteSubtaskAction(taskId: TaskId, subtaskId: SubtaskId):
       subtasks: filterList(viewingTaskSignal.value.subtasks || []),
     };
   }
+  if (editingTaskSignal.value?.task_id === taskId) {
+    editingTaskSignal.value = {
+      ...editingTaskSignal.value,
+      subtasks: filterList(editingTaskSignal.value.subtasks || []),
+    };
+  }
 
   try {
     await tasksApi.deleteSubtask(taskId, subtaskId);
   } catch (err) {
     tasksSignal.value = previousTasks;
     viewingTaskSignal.value = previousViewing;
+    editingTaskSignal.value = previousEditing;
     throw err;
   }
 }

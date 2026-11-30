@@ -10,7 +10,6 @@ type SubtaskItemType = Subtask | { subtask_id: SubtaskId; title: string; complet
 interface SubtaskListProps {
   taskId?: TaskId;
   subtasks: SubtaskItemType[];
-  interactive?: boolean;
   onAddDraft?: (title: string) => void;
   onToggleDraft?: (subtaskId: SubtaskId) => void;
   onDeleteDraft?: (subtaskId: SubtaskId) => void;
@@ -19,7 +18,6 @@ interface SubtaskListProps {
 export function SubtaskList({
   taskId,
   subtasks = [],
-  interactive = true,
   onAddDraft,
   onToggleDraft,
   onDeleteDraft,
@@ -121,22 +119,19 @@ export function SubtaskList({
             >
               <Checkbox
                 checked={subtask.completed}
-                disabled={!interactive}
                 onChange={() => handleToggle(subtask)}
                 label={<span class="subtask-title">{subtask.title}</span>}
               />
 
-              {interactive && (
-                <button
-                  type="button"
-                  class="subtask-delete-btn"
-                  title="Delete subtask"
-                  aria-label={`Delete subtask ${subtask.title}`}
-                  onClick={() => handleDelete(subtask.subtask_id)}
-                >
-                  <CloseIcon size={12} strokeWidth={2.2} />
-                </button>
-              )}
+              <button
+                type="button"
+                class="subtask-delete-btn"
+                title="Delete subtask"
+                aria-label={`Delete subtask ${subtask.title}`}
+                onClick={() => handleDelete(subtask.subtask_id)}
+              >
+                <CloseIcon size={12} strokeWidth={2.2} />
+              </button>
             </li>
           ))}
         </ul>
@@ -144,32 +139,31 @@ export function SubtaskList({
         <p class="subtasks-empty">No subtasks yet. Add one below.</p>
       )}
 
-      {interactive && (
-        <form class="subtasks-add-form" onSubmit={handleAdd}>
-          <InputField
-            id="subtask-add-input"
-            type="text"
-            placeholder="+ Add subtask (press Enter)"
-            value={newTitle}
-            maxLength={120}
-            onInput={(val) => setNewTitle(val)}
-            onKeyDown={handleKeyDown}
-            disabled={isAdding}
-            aria-label="New subtask title"
-            className="subtasks-add-field"
-            inputClassName="subtasks-add-input"
-            noMargin={true}
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            size="sm"
-            disabled={!newTitle.trim() || isAdding}
-          >
-            Add
-          </Button>
-        </form>
-      )}
+      <div class="subtasks-add-form">
+        <InputField
+          id="subtask-add-input"
+          type="text"
+          placeholder="+ Add subtask (press Enter)"
+          value={newTitle}
+          maxLength={120}
+          onInput={(val) => setNewTitle(val)}
+          onKeyDown={handleKeyDown}
+          disabled={isAdding}
+          aria-label="New subtask title"
+          className="subtasks-add-field"
+          inputClassName="subtasks-add-input"
+          noMargin={true}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => handleAdd()}
+          disabled={!newTitle.trim() || isAdding}
+        >
+          Add
+        </Button>
+      </div>
     </section>
   );
 }

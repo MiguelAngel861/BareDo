@@ -57,4 +57,44 @@ describe('Dropdown component', () => {
 
     expect(handleChange).toHaveBeenCalledWith('2');
   });
+
+  it('navigates options with keyboard and isolates Escape from parent handlers', () => {
+    const handleChange = vi.fn();
+    const parentEscape = vi.fn();
+
+    render(
+      <div
+        role="group"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            parentEscape();
+          }
+        }}
+      >
+        <Dropdown
+          options={options}
+          value=""
+          onChange={handleChange}
+          placeholder="Select something"
+          ariaLabel="Test dropdown"
+        />
+      </div>
+    );
+
+    const trigger = screen.getByRole('button', { name: /test dropdown/i });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    const opt1 = screen.getByText('Option One');
+    const opt2 = screen.getByText('Option Two');
+    opt1.focus();
+
+    fireEvent.keyDown(opt1, { key: 'j' });
+    expect(document.activeElement).toBe(opt2);
+
+    fireEvent.keyDown(opt2, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(parentEscape).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

@@ -70,8 +70,13 @@
   transition: border-color 0.15s ease;
 }
 
-.manage-tag-row:hover {
+.manage-tag-row:hover,
+.manage-tag-row--selected {
   border-color: var(--text);
+}
+
+.manage-tag-row--selected {
+  box-shadow: inset 4px 0 0 0 var(--text);
 }
 
 .manage-tag-info {

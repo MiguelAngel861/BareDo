@@ -39,11 +39,11 @@ class BaseRepository[T]:
     ) -> tuple[Sequence[T], Pagination]:
         stmt = select(self.model).filter_by(**extra_filters)
         stmt = self.apply_filters(stmt, filters or {})
-        stmt = self._apply_sort(stmt, sort_fields, self.sortable_columns)
 
         count_stmt = select(func.count()).select_from(stmt.subquery())
         total = self.session.scalar(count_stmt) or 0
 
+        stmt = self._apply_sort(stmt, sort_fields, self.sortable_columns)
         offset: int = (page - 1) * per_page
         data_stmt = stmt.offset(offset).limit(per_page)
         data_result: Sequence[T] = self.session.scalars(data_stmt).all()

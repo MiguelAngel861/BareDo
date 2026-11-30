@@ -8,20 +8,20 @@ interface CutItem {
 
 const CUTS: CutItem[] = [
   {
-    removed: 'Loading spinners and artificial round-trip pauses',
-    instead: '0ms Optimistic state updates with automated background rollback',
+    removed: 'Waiting on loading spinners after every click',
+    instead: 'Instant updates that sync in the background, with automatic rollback on failure',
   },
   {
-    removed: 'Unread badge counts, guilt streaks, and gamification confetti',
-    instead: 'Quiet buffer status: queue either holds pending tasks or is cleared',
+    removed: 'Daily streaks, unread counters, and confetti animations',
+    instead: 'A quiet list that simply shows what is pending and what is done',
   },
   {
-    removed: 'Bloated multi-tab project managers and endless comment threads',
-    instead: 'Focused linear queue for getting things done solo',
+    removed: 'Nested project boards, workspaces, and comment threads',
+    instead: 'One straightforward list with priorities, tags, and search',
   },
   {
-    removed: 'Mandatory mouse usage and deep nested dropdown menus',
-    instead: 'Home-row Vim navigation (J/K/X/C) and global Command Palette',
+    removed: 'Hunting through menus with a mouse for basic actions',
+    instead: 'Keyboard shortcuts (J, K, X, C) and a Command Palette (Ctrl+K) that work anywhere',
   },
 ];
 
@@ -33,20 +33,20 @@ export function RazorSection(): JSX.Element {
       aria-labelledby="razor-title"
     >
       <div class="landing-section-header">
-        <span class="landing-section-index">{'[ 02 / 04 ] // REDUCTION_AUDIT'}</span>
+        <span class="landing-section-index">02 / 04 · APPROACH</span>
         <h2 id="razor-title" class="landing-section-title">
-          AMPUTATING THE BLOAT.
+          KEPT SIMPLE ON PURPOSE.
         </h2>
         <p class="landing-section-subhead">
-          BareDo is defined not by what it adds, but by what it ruthlessly amputates from modern
-          productivity software.
+          Most task apps pile on features until checking off a single item feels like work. BareDo
+          strips that back to a fast, quiet list.
         </p>
       </div>
 
       <div class="landing-razor-grid">
         <div class="landing-razor-column column-excised">
           <Badge variant="danger" size="sm">
-            WHAT WE REMOVED
+            LEFT OUT
           </Badge>
           <ul class="landing-razor-list">
             {CUTS.map((item) => (
@@ -62,7 +62,7 @@ export function RazorSection(): JSX.Element {
 
         <div class="landing-razor-column column-retained">
           <Badge variant="solid" size="sm">
-            WHAT REMAINS
+            WHAT YOU GET
           </Badge>
           <ul class="landing-razor-list">
             {CUTS.map((item) => (

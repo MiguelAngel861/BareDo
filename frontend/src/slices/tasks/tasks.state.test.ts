@@ -3,16 +3,22 @@ import { toastsSignal } from '@/shared/ui/Toast/toast.state.ts';
 import { tasksApi } from './tasks.api.ts';
 import {
   addSubtaskAction,
+  clearFilters,
   deleteSubtaskAction,
   deletingTaskSignal,
+  editingTaskSignal,
   executeDeleteTask,
   isLoadingTasksSignal,
   loadTasks,
+  loadTrashTasks,
   paginationSignal,
   requestDeleteTask,
+  setFilters,
   tasksSignal,
   toggleSubtaskAction,
   toggleTaskComplete,
+  toggleTaskWithToast,
+  trashErrorSignal,
   viewingTaskSignal,
 } from './tasks.state.ts';
 import type { Subtask, Task } from './tasks.types.ts';
@@ -346,5 +352,120 @@ describe('tasks.state optimistic updates & rollback', () => {
     const toasts = toastsSignal.value.slice(before);
     expect(toasts.length).toBe(1);
     expect(toasts[0]?.type).toBe('error');
+  });
+
+  it('loadTasks does not fetch trash count redundantly and ignores stale responses', async () => {
+    let resolveFirst!: (val: Awaited<ReturnType<typeof tasksApi.list>>) => void;
+    let resolveSecond!: (val: Awaited<ReturnType<typeof tasksApi.list>>) => void;
+
+    vi.spyOn(tasksApi, 'list')
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          })
+      );
+
+    const firstCall = loadTasks();
+    const secondCall = loadTasks();
+
+    resolveSecond({
+      tasks: [{ ...sampleTask, task_id: 'page-3', title: 'Page 3 task' }],
+      meta: {
+        page: 3,
+        per_page: 5,
+        total_pages: 5,
+        total_items: 23,
+        has_prev: true,
+        has_next: true,
+      },
+    });
+    await secondCall;
+
+    resolveFirst({
+      tasks: [{ ...sampleTask, task_id: 'page-2', title: 'Stale page 2 task' }],
+      meta: {
+        page: 2,
+        per_page: 5,
+        total_pages: 5,
+        total_items: 23,
+        has_prev: true,
+        has_next: true,
+      },
+    });
+    await firstCall;
+
+    expect(tasksSignal.value[0]?.task_id).toBe('page-3');
+    expect(paginationSignal.value.page).toBe(3);
+    expect(tasksApi.getTrashCount).not.toHaveBeenCalled();
+  });
+
+  it('clearFilters and setFilters trigger a single loadTasks call', () => {
+    const listSpy = vi.spyOn(tasksApi, 'list');
+    listSpy.mockClear();
+
+    setFilters({ title: 'bug', completed: true, priority_id: 5 });
+    expect(listSpy).toHaveBeenCalledTimes(1);
+
+    clearFilters();
+    expect(listSpy).toHaveBeenCalledTimes(2);
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        page: 1,
+        title: '',
+        completed: undefined,
+        priority_id: undefined,
+        tag_ids: undefined,
+      })
+    );
+  });
+
+  it('toggleTaskWithToast shows success or error toast', async () => {
+    const before = toastsSignal.value.length;
+    vi.spyOn(tasksApi, 'patch').mockResolvedValueOnce({ ...sampleTask, completed: true });
+    await toggleTaskWithToast(sampleTask);
+
+    vi.spyOn(tasksApi, 'patch').mockRejectedValueOnce(new Error('fail'));
+    await toggleTaskWithToast(sampleTask);
+
+    const added = toastsSignal.value.slice(before);
+    expect(added.map((t) => [t.type, t.message])).toEqual([
+      ['success', 'Task marked as completed'],
+      ['error', 'Failed to update status'],
+    ]);
+  });
+
+  it('syncs editingTaskSignal on subtask add/toggle/delete and reports loadTrashTasks error', async () => {
+    const sub: Subtask = {
+      subtask_id: 's1',
+      task_id: 'task-123',
+      title: 'Edit sub',
+      completed: false,
+      created_at: '2026-10-12T00:00:00Z',
+    };
+    editingTaskSignal.value = { ...sampleTask, subtasks: [] };
+    vi.spyOn(tasksApi, 'createSubtask').mockResolvedValueOnce(sub);
+    await addSubtaskAction('task-123', 'Edit sub');
+    expect(editingTaskSignal.value?.subtasks).toHaveLength(1);
+
+    vi.spyOn(tasksApi, 'updateSubtask').mockResolvedValueOnce({ ...sub, completed: true });
+    await toggleSubtaskAction('task-123', sub);
+    expect(editingTaskSignal.value?.subtasks[0]?.completed).toBe(true);
+
+    vi.spyOn(tasksApi, 'deleteSubtask').mockResolvedValueOnce(new Response());
+    await deleteSubtaskAction('task-123', 's1');
+    expect(editingTaskSignal.value?.subtasks).toHaveLength(0);
+
+    const before = toastsSignal.value.length;
+    vi.spyOn(tasksApi, 'listTrash').mockRejectedValueOnce(new Error('Trash DB offline'));
+    await loadTrashTasks(1);
+    expect(trashErrorSignal.value).toBe('Trash DB offline');
+    expect(toastsSignal.value.slice(before)[0]?.type).toBe('error');
   });
 });

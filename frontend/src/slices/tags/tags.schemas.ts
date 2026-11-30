@@ -1,7 +1,7 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 export const TagSchema = z.object({
-  tag_id: z.number().int(),
+  tag_id: z.int(),
   name: z.string(),
 });
 

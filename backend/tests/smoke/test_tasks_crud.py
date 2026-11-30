@@ -29,6 +29,7 @@ def test_create_task_minimal(client, headers):
     assert data["title"] == "Minimal Task"
     assert data["description"] == ""
     assert data["priority_id"] == 3
+    assert data["due_date"] is None
 
 
 def test_list_tasks(client, auth_headers, make_task):
@@ -68,6 +69,19 @@ def test_update_task(client, auth_headers, make_task):
     data = resp.get_json()
     assert data["title"] == "Updated"
     assert data["completed"] is True
+    assert data["due_date"] is not None
+
+
+def test_patch_task_clears_due_date(client, auth_headers, make_task):
+    headers, user_id = auth_headers
+    task = make_task(user_id, title="With Due Date")
+    resp = client.patch(
+        f"/api/v1/tasks/{task.task_id}",
+        json={"due_date": None},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    assert resp.get_json()["due_date"] is None
 
 
 def test_update_task_not_found(client, headers):
@@ -166,3 +180,30 @@ def test_list_tasks_invalid_tag_ids_returns_422(client, headers):
     resp = client.get("/api/v1/tasks?tag_ids=abc", headers=headers)
     assert resp.status_code == 422
     assert resp.get_json()["code"] == "VALIDATION_ERROR"
+
+
+def test_list_tasks_avoids_n_plus_one_queries(app, client, auth_headers, make_task):
+    from sqlalchemy import event
+
+    from app.core.extensions import db
+
+    headers, user_id = auth_headers
+    for i in range(5):
+        make_task(user_id, title=f"Task item {i}")
+
+    queries: list[str] = []
+
+    def _on_exec(conn, cursor, statement, params, context, executemany):
+        queries.append(statement)
+
+    with app.app_context():
+        event.listen(db.engine, "before_cursor_execute", _on_exec)
+        try:
+            resp = client.get("/api/v1/tasks?page=1&per_page=5", headers=headers)
+        finally:
+            event.remove(db.engine, "before_cursor_execute", _on_exec)
+
+    assert resp.status_code == 200
+    assert len(resp.get_json()["tasks"]) == 5
+    # count + tasks + selectin(tags) + selectin(subtasks)
+    assert len(queries) <= 4

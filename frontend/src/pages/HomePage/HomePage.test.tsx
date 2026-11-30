@@ -5,6 +5,7 @@ import { authSignal, logout } from '@/slices/auth/index.ts';
 import { fetchPriorities } from '@/slices/priorities/index.ts';
 import { fetchTags, openManageTagsModal } from '@/slices/tags/index.ts';
 import {
+  changePage,
   deletingTaskSignal,
   fetchTrashCount,
   isShortcutHelpModalOpenSignal,
@@ -12,10 +13,14 @@ import {
   openCreateModal,
   openShortcutHelpModal,
   openTrashModal,
+  openViewModal,
   paginationSignal,
+  selectedTaskIdSignal,
   selectNextTask,
   selectPrevTask,
+  tasksSignal,
   trashCountSignal,
+  viewingTaskSignal,
 } from '@/slices/tasks/index.ts';
 import { HomePage } from './HomePage.tsx';
 
@@ -32,16 +37,19 @@ vi.mock('preact-iso', async () => {
   };
 });
 
-vi.mock('@/slices/tasks/index.ts', async () => {
-  const actual =
-    await vi.importActual<typeof import('@/slices/tasks/index.ts')>('@/slices/tasks/index.ts');
+vi.mock('@/slices/tasks/tasks.state.ts', async () => {
+  const actual = await vi.importActual<typeof import('@/slices/tasks/tasks.state.ts')>(
+    '@/slices/tasks/tasks.state.ts'
+  );
   return {
     ...actual,
+    changePage: vi.fn(),
     loadTasks: vi.fn(),
     fetchTrashCount: vi.fn(),
     openCreateModal: vi.fn(),
     openTrashModal: vi.fn(),
     openShortcutHelpModal: vi.fn(),
+    openViewModal: vi.fn(),
     selectNextTask: vi.fn(),
     selectPrevTask: vi.fn(),
   };
@@ -101,12 +109,14 @@ describe('HomePage component', () => {
     isShortcutHelpModalOpenSignal.value = false;
   });
 
-  it('triggers initial data loads on mount', () => {
+  it('triggers initial data loads once on mount even if server-ready fires afterwards', () => {
     render(
       <LocationProvider>
         <HomePage />
       </LocationProvider>
     );
+
+    window.dispatchEvent(new CustomEvent('server-ready'));
 
     expect(loadTasks).toHaveBeenCalledTimes(1);
     expect(fetchPriorities).toHaveBeenCalledTimes(1);
@@ -115,7 +125,7 @@ describe('HomePage component', () => {
     expect(document.title).toBe('Tasks — BareDo');
   });
 
-  it('does not load data when no user is loaded yet', () => {
+  it('waits until user is loaded and fetches data once without relying on server-ready', async () => {
     authSignal.value = {
       token: 'valid-token',
       user: null,
@@ -123,7 +133,7 @@ describe('HomePage component', () => {
       isLoading: true,
     };
 
-    render(
+    const { rerender } = render(
       <LocationProvider>
         <HomePage />
       </LocationProvider>
@@ -133,6 +143,23 @@ describe('HomePage component', () => {
     expect(fetchPriorities).not.toHaveBeenCalled();
     expect(fetchTags).not.toHaveBeenCalled();
     expect(fetchTrashCount).not.toHaveBeenCalled();
+
+    authSignal.value = {
+      token: 'valid-token',
+      user: { user_id: '1', username: 'antigravity_user', created_at: '2026-01-01' },
+      isAuthenticated: true,
+      isLoading: false,
+    };
+    rerender(
+      <LocationProvider>
+        <HomePage />
+      </LocationProvider>
+    );
+
+    expect(loadTasks).toHaveBeenCalledTimes(1);
+    expect(fetchPriorities).toHaveBeenCalledTimes(1);
+    expect(fetchTags).toHaveBeenCalledTimes(1);
+    expect(fetchTrashCount).toHaveBeenCalledTimes(1);
   });
 
   it('renders header with username, task count, and action buttons', () => {
@@ -192,7 +219,16 @@ describe('HomePage component', () => {
     expect(openManageTagsModal).toHaveBeenCalledTimes(1);
   });
 
-  it('handles keyboard shortcuts (c, ?, j, k) when no modal is open', () => {
+  it('handles keyboard shortcuts (c, ?, j, k, t, Shift+T, h, l) when no modal is open', () => {
+    paginationSignal.value = {
+      page: 2,
+      per_page: 5,
+      total_items: 15,
+      total_pages: 3,
+      has_prev: true,
+      has_next: true,
+    };
+
     render(
       <LocationProvider>
         <HomePage />
@@ -210,5 +246,100 @@ describe('HomePage component', () => {
 
     fireEvent.keyDown(window, { key: 'k' });
     expect(selectPrevTask).toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: 't' });
+    expect(openManageTagsModal).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: 'T', shiftKey: true });
+    expect(openTrashModal).toHaveBeenCalledTimes(1);
+
+    // Caps Lock ON: 'T' without Shift still opens Manage Tags, 't' with Shift still opens Trash
+    fireEvent.keyDown(window, { key: 'T', shiftKey: false });
+    expect(openManageTagsModal).toHaveBeenCalledTimes(2);
+
+    fireEvent.keyDown(window, { key: 't', shiftKey: true });
+    expect(openTrashModal).toHaveBeenCalledTimes(2);
+
+    fireEvent.keyDown(window, { key: 'h' });
+    expect(changePage).toHaveBeenCalledWith(1);
+
+    fireEvent.keyDown(window, { key: 'l' });
+    expect(changePage).toHaveBeenCalledWith(3);
+  });
+
+  it('ignores modifier shortcuts like Ctrl+C and Enter on focused buttons', () => {
+    tasksSignal.value = [
+      {
+        task_id: '1',
+        title: 'Task 1',
+        description: null,
+        priority_id: 3,
+        due_date: null,
+        completed: false,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        tags: [],
+        subtasks: [],
+      },
+    ];
+    selectedTaskIdSignal.value = '1';
+
+    render(
+      <LocationProvider>
+        <HomePage />
+      </LocationProvider>
+    );
+
+    fireEvent.keyDown(window, { key: 'c', ctrlKey: true });
+    expect(openCreateModal).not.toHaveBeenCalled();
+
+    const manageTagsBtn = screen.getByRole('button', { name: /MANAGE TAGS/i });
+    manageTagsBtn.focus();
+    fireEvent.keyDown(manageTagsBtn, { key: 'Enter' });
+    expect(openViewModal).not.toHaveBeenCalled();
+  });
+
+  it('does not re-render HomePage when viewingTaskSignal updates while already open', async () => {
+    const { options } = await import('preact');
+    let homeRenders = 0;
+    const preactOptions = options as unknown as {
+      __r?: ((v: { type?: unknown }) => void) | undefined;
+    };
+    const prev = preactOptions.__r;
+    preactOptions.__r = (v) => {
+      if (v.type === HomePage) {
+        homeRenders++;
+      }
+      prev?.(v);
+    };
+
+    try {
+      const task = {
+        task_id: '1',
+        title: 'Task 1',
+        description: null,
+        priority_id: 3,
+        due_date: null,
+        completed: false,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        tags: [],
+        subtasks: [],
+      };
+      viewingTaskSignal.value = task;
+      render(
+        <LocationProvider>
+          <HomePage />
+        </LocationProvider>
+      );
+      const afterOpen = homeRenders;
+
+      viewingTaskSignal.value = { ...task, completed: true };
+      await Promise.resolve();
+      expect(homeRenders).toBe(afterOpen);
+    } finally {
+      preactOptions.__r = prev;
+      viewingTaskSignal.value = null;
+    }
   });
 });

@@ -18,7 +18,7 @@ class TasksService(BaseService):
     def get_all_tasks(
         self, page: int, per_page: int, filters: dict | None, sort: str | None, user_id: int
     ) -> tuple[Sequence[Tasks], Pagination]:
-        return self._execute_in_transaction(
+        return self._execute_read(
             lambda repo: repo.get_all(
                 page=page,
                 per_page=per_page,
@@ -31,9 +31,7 @@ class TasksService(BaseService):
         )
 
     def get_task_by_id(self, task_id: int, user_id: int) -> Tasks:
-        task = self._execute_in_transaction(
-            lambda repo: repo.get_active_by_id(task_id, user_id=user_id)
-        )
+        task = self._execute_read(lambda repo: repo.get_active_by_id(task_id, user_id=user_id))
         if not task:
             raise NotFoundError()
         return task
@@ -97,7 +95,7 @@ class TasksService(BaseService):
     def get_trash_tasks(
         self, page: int, per_page: int, sort: str | None, user_id: int
     ) -> tuple[Sequence[Tasks], Pagination]:
-        return self._execute_in_transaction(
+        return self._execute_read(
             lambda repo: repo.get_all(
                 page=page,
                 per_page=per_page,
@@ -119,7 +117,7 @@ class TasksService(BaseService):
         )
 
     def count_trash_tasks(self, user_id: int) -> int:
-        return self._execute_in_transaction(lambda repo: repo.count_trash(user_id=user_id))
+        return self._execute_read(lambda repo: repo.count_trash(user_id=user_id))
 
     def restore_task(self, task_id: int, user_id: int) -> Tasks:
         restored = self._execute_in_transaction(lambda repo: repo.restore(task_id, user_id=user_id))

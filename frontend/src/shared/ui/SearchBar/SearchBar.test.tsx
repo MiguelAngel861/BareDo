@@ -25,29 +25,21 @@ describe('SearchBar Component', () => {
   });
 
   it('shows shortcut badge when unfocused and empty', () => {
-    render(<SearchBar shortcutHint="/" defaultValue="" />);
+    render(<SearchBar shortcutHint="/" value="" />);
 
     const badge = screen.getByText('/');
     expect(badge).toBeInTheDocument();
     expect(badge.tagName.toLowerCase()).toBe('kbd');
   });
 
-  it('handles debounced typing and immediate change', () => {
+  it('handles debounced typing', () => {
     const handleSearch = vi.fn();
-    const handleImmediateChange = vi.fn();
 
-    render(
-      <SearchBar
-        debounceMs={300}
-        onSearch={handleSearch}
-        onImmediateChange={handleImmediateChange}
-      />
-    );
+    render(<SearchBar debounceMs={300} onSearch={handleSearch} />);
 
     const input = screen.getByRole('searchbox');
     fireEvent.input(input, { target: { value: 'fix bug' } });
 
-    expect(handleImmediateChange).toHaveBeenCalledWith('fix bug');
     expect(handleSearch).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(299);
@@ -71,11 +63,10 @@ describe('SearchBar Component', () => {
     expect(handleSearch).toHaveBeenCalledWith('deploy release');
   });
 
-  it('clears query and notifies on Escape key press', () => {
+  it('clears query on Escape key press', () => {
     const handleSearch = vi.fn();
-    const handleClear = vi.fn();
 
-    render(<SearchBar defaultValue="something" onSearch={handleSearch} onClear={handleClear} />);
+    render(<SearchBar value="something" onSearch={handleSearch} />);
 
     const input = screen.getByRole('searchbox') as HTMLInputElement;
     expect(input.value).toBe('something');
@@ -84,14 +75,12 @@ describe('SearchBar Component', () => {
 
     expect(input.value).toBe('');
     expect(handleSearch).toHaveBeenCalledWith('');
-    expect(handleClear).toHaveBeenCalledTimes(1);
   });
 
   it('clears input when clicking clear button', () => {
     const handleSearch = vi.fn();
-    const handleClear = vi.fn();
 
-    render(<SearchBar defaultValue="search query" onSearch={handleSearch} onClear={handleClear} />);
+    render(<SearchBar value="search query" onSearch={handleSearch} />);
 
     const clearBtn = screen.getByRole('button', { name: 'Clear search' });
     expect(clearBtn).toBeInTheDocument();
@@ -101,7 +90,6 @@ describe('SearchBar Component', () => {
     const input = screen.getByRole('searchbox') as HTMLInputElement;
     expect(input.value).toBe('');
     expect(handleSearch).toHaveBeenCalledWith('');
-    expect(handleClear).toHaveBeenCalledTimes(1);
   });
 
   it('focuses input on global "/" shortcut when not editing', () => {
@@ -110,7 +98,6 @@ describe('SearchBar Component', () => {
     const input = screen.getByRole('searchbox');
     const focusSpy = vi.spyOn(input, 'focus');
 
-    // Simulate pressing "/" on document body
     fireEvent.keyDown(window, { key: '/' });
 
     expect(focusSpy).toHaveBeenCalledTimes(1);
@@ -128,26 +115,9 @@ describe('SearchBar Component', () => {
     const searchInput = screen.getByRole('searchbox');
     const focusSpy = vi.spyOn(searchInput, 'focus');
 
-    // Trigger keydown originating from other input
     fireEvent.keyDown(otherInput, { key: '/' });
 
     expect(focusSpy).not.toHaveBeenCalled();
-  });
-
-  it('renders loading spinner when isLoading is true', () => {
-    render(<SearchBar isLoading={true} />);
-
-    const spinner = screen.getByLabelText('Loading...');
-    expect(spinner).toBeInTheDocument();
-  });
-
-  it('respects disabled prop', () => {
-    const handleSearch = vi.fn();
-
-    render(<SearchBar disabled={true} onSearch={handleSearch} />);
-
-    const input = screen.getByRole('searchbox');
-    expect(input).toBeDisabled();
   });
 
   it('updates internal state when controlled value prop changes', () => {
@@ -158,5 +128,16 @@ describe('SearchBar Component', () => {
 
     rerender(<SearchBar value="beta" />);
     expect(input.value).toBe('beta');
+  });
+
+  it('triggers search with typed text on Enter even when value prop is provided', () => {
+    const handleSearch = vi.fn();
+    render(<SearchBar value="" debounceMs={300} onSearch={handleSearch} />);
+
+    const input = screen.getByRole('searchbox');
+    fireEvent.input(input, { target: { value: 'Caps Lock' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(handleSearch).toHaveBeenCalledWith('Caps Lock');
   });
 });

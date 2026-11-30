@@ -1,24 +1,24 @@
-import { useEffect } from 'preact/hooks';
+import { useComputed } from '@preact/signals';
+import type { ComponentType } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { useDocumentTitle } from '@/shared/hooks/index.ts';
-import {
-  Button,
-  ConfirmModal,
-  isCommandPaletteOpenSignal,
-  openCommandPalette,
-  showToast,
-} from '@/shared/ui/index.ts';
+import { Button, ConfirmModal, showToast } from '@/shared/ui/index.ts';
 import { authSignal, logout } from '@/slices/auth/index.ts';
+import { CommandPalette, openCommandPalette } from '@/slices/command-palette/index.ts';
 import { fetchPriorities } from '@/slices/priorities/index.ts';
 import {
+  closeManageTagsModal,
   fetchTags,
   isManageTagsModalOpenSignal,
-  ManageTagsModal,
   openManageTagsModal,
 } from '@/slices/tags/index.ts';
 import {
   cancelDeleteTask,
+  closeFormModal,
   closeShortcutHelpModal,
+  closeTrashModal,
+  closeViewModal,
   deletingTaskSignal,
   executeDeleteTask,
   fetchTrashCount,
@@ -27,28 +27,78 @@ import {
   isTrashModalOpenSignal,
   loadTasks,
   openCreateModal,
-  openEditModal,
   openShortcutHelpModal,
   openTrashModal,
-  openViewModal,
   paginationSignal,
-  requestDeleteTask,
-  ShortcutHelpModal,
-  selectedTaskIdSignal,
-  selectNextTask,
-  selectPrevTask,
-  TaskDetailModal,
   TaskFiltersBar,
   TaskList,
   TaskPagination,
-  TaskPopoutModal,
-  TrashModal,
-  tasksSignal,
-  toggleTaskComplete,
   trashCountSignal,
+  useTaskShortcuts,
   viewingTaskSignal,
 } from '@/slices/tasks/index.ts';
 import './HomePage.css';
+
+function createLazyModal<P extends object = Record<string, never>>(
+  load: () => Promise<ComponentType<P>>,
+  onFail: () => void
+) {
+  let Loaded: ComponentType<P> | null = null;
+  let pending: Promise<void> | null = null;
+
+  return function LazyModal(props: P) {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      if (Loaded) {
+        return;
+      }
+      let active = true;
+      if (!pending) {
+        pending = load()
+          .then((component) => {
+            Loaded = component;
+          })
+          .catch(() => {
+            onFail();
+            showToast('Failed to load dialog. Please try again.', 'error');
+          })
+          .finally(() => {
+            pending = null;
+          });
+      }
+      pending.then(() => {
+        if (active && Loaded) {
+          setTick((t) => t + 1);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }, []);
+    return Loaded ? <Loaded {...props} /> : null;
+  };
+}
+
+const TaskPopoutModal = createLazyModal(
+  () => import('@/slices/tasks/ui/TaskPopoutModal/index.ts').then((m) => m.TaskPopoutModal),
+  closeFormModal
+);
+const TaskDetailModal = createLazyModal(
+  () => import('@/slices/tasks/ui/TaskDetailModal/index.ts').then((m) => m.TaskDetailModal),
+  closeViewModal
+);
+const ManageTagsModal = createLazyModal(
+  () => import('@/slices/tags/ui/ManageTagsModal/index.ts').then((m) => m.ManageTagsModal),
+  closeManageTagsModal
+);
+const TrashModal = createLazyModal(
+  () => import('@/slices/tasks/ui/TrashModal/index.ts').then((m) => m.TrashModal),
+  closeTrashModal
+);
+const ShortcutHelpModal = createLazyModal(
+  () => import('@/slices/tasks/ui/ShortcutHelpModal/index.ts').then((m) => m.ShortcutHelpModal),
+  closeShortcutHelpModal
+);
 
 export function HomePage() {
   useDocumentTitle('Tasks — BareDo');
@@ -56,6 +106,10 @@ export function HomePage() {
   const user = authSignal.value.user;
   const totalItems = paginationSignal.value.total_items;
   const deletingTask = deletingTaskSignal.value;
+  const isFormModalOpen = isFormModalOpenSignal.value;
+  const isViewingTask = useComputed(() => Boolean(viewingTaskSignal.value)).value;
+  const isManageTagsOpen = isManageTagsModalOpenSignal.value;
+  const isTrashModalOpen = isTrashModalOpenSignal.value;
   const isShortcutModalOpen = isShortcutHelpModalOpenSignal.value;
   const trashCount = trashCountSignal.value;
 
@@ -74,127 +128,16 @@ export function HomePage() {
   };
 
   useEffect(() => {
-    if (authSignal.value.user) {
-      loadTasks();
-      fetchPriorities();
-      fetchTags();
-      fetchTrashCount();
+    if (!user) {
+      return;
     }
+    loadTasks();
+    fetchPriorities();
+    fetchTags();
+    fetchTrashCount();
+  }, [user?.user_id]);
 
-    const handleServerReady = () => {
-      loadTasks();
-      fetchPriorities();
-      fetchTags();
-      fetchTrashCount();
-    };
-    window.addEventListener('server-ready', handleServerReady, { once: true });
-    return () => window.removeEventListener('server-ready', handleServerReady);
-  }, []);
-
-  // Global Keyboard shortcuts listener (Vim-style J/K, X, Enter, E, D, C, ?)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Ignore if typing in text fields
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      const isEditable =
-        target?.isContentEditable ||
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select';
-
-      if (isEditable) {
-        return;
-      }
-
-      // 2. Ignore single-key shortcuts if an overlay/modal is open
-      const isAnyModalOpen =
-        Boolean(deletingTaskSignal.value) ||
-        Boolean(viewingTaskSignal.value) ||
-        isFormModalOpenSignal.value ||
-        isShortcutHelpModalOpenSignal.value ||
-        isCommandPaletteOpenSignal.value ||
-        isManageTagsModalOpenSignal.value ||
-        isTrashModalOpenSignal.value;
-
-      if (isAnyModalOpen) {
-        return;
-      }
-
-      const activeTask = tasksSignal.value.find((t) => t.task_id === selectedTaskIdSignal.value);
-
-      switch (e.key) {
-        case 'j':
-        case 'ArrowDown': {
-          e.preventDefault();
-          selectNextTask();
-          break;
-        }
-        case 'k':
-        case 'ArrowUp': {
-          e.preventDefault();
-          selectPrevTask();
-          break;
-        }
-        case 'x':
-        case ' ': {
-          if (activeTask) {
-            e.preventDefault();
-            toggleTaskComplete(activeTask)
-              .then((isCompleted) => {
-                showToast(
-                  isCompleted ? 'Task marked as completed' : 'Task marked as pending',
-                  'success'
-                );
-              })
-              .catch(() => {
-                showToast('Failed to update status', 'error');
-              });
-          }
-          break;
-        }
-        case 'Enter': {
-          if (activeTask) {
-            e.preventDefault();
-            openViewModal(activeTask);
-          }
-          break;
-        }
-        case 'e':
-        case 'E': {
-          if (activeTask) {
-            e.preventDefault();
-            openEditModal(activeTask);
-          }
-          break;
-        }
-        case 'd':
-        case 'Delete': {
-          if (activeTask) {
-            e.preventDefault();
-            requestDeleteTask(activeTask);
-          }
-          break;
-        }
-        case 'c':
-        case 'C': {
-          e.preventDefault();
-          openCreateModal();
-          break;
-        }
-        case '?': {
-          e.preventDefault();
-          openShortcutHelpModal();
-          break;
-        }
-        default:
-          break;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useTaskShortcuts();
 
   return (
     <div class="home-layout">
@@ -264,7 +207,7 @@ export function HomePage() {
                 variant="ghost"
                 size="md"
                 onClick={() => openTrashModal()}
-                title="View discarded tasks"
+                title="View discarded tasks (Shift+T)"
               >
                 TRASH ({trashCount})
               </Button>
@@ -274,6 +217,7 @@ export function HomePage() {
                 variant="ghost"
                 size="md"
                 onClick={() => openManageTagsModal()}
+                title="Manage tags (T)"
               >
                 MANAGE TAGS
               </Button>
@@ -295,22 +239,27 @@ export function HomePage() {
         </section>
       </main>
 
-      <TaskPopoutModal />
-      <TaskDetailModal />
-      <ManageTagsModal />
-      <TrashModal />
+      {isFormModalOpen && <TaskPopoutModal />}
+      {isViewingTask && <TaskDetailModal />}
+      {isManageTagsOpen && <ManageTagsModal />}
+      {isTrashModalOpen && <TrashModal />}
+      {isShortcutModalOpen && (
+        <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
+      )}
 
-      <ConfirmModal
-        isOpen={Boolean(deletingTask)}
-        title="Move to Trash"
-        message={`Are you sure you want to move "${deletingTask?.title}" to trash? You can restore it later.`}
-        confirmLabel="Move to Trash"
-        cancelLabel="Cancel"
-        onConfirm={handleConfirmDelete}
-        onCancel={cancelDeleteTask}
-      />
+      {Boolean(deletingTask) && (
+        <ConfirmModal
+          isOpen={true}
+          title="Move to Trash"
+          message={`Are you sure you want to move "${deletingTask?.title}" to trash? You can restore it later.`}
+          confirmLabel="Move to Trash"
+          cancelLabel="Cancel"
+          onConfirm={handleConfirmDelete}
+          onCancel={cancelDeleteTask}
+        />
+      )}
 
-      <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
+      <CommandPalette />
     </div>
   );
 }
