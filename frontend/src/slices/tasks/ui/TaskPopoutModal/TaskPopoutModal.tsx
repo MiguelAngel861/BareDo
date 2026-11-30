@@ -90,7 +90,7 @@ export function TaskPopoutModal() {
       ...(!isEditing && draftSubtasks.length > 0
         ? { subtasks: draftSubtasks.map((s) => ({ title: s.title, completed: s.completed })) }
         : {}),
-      ...(dueDate ? { due_date: dueDate.includes('T') ? dueDate : `${dueDate}T00:00:00Z` } : {}),
+      due_date: dueDate ? (dueDate.includes('T') ? dueDate : `${dueDate}T00:00:00Z`) : null,
     };
 
     try {

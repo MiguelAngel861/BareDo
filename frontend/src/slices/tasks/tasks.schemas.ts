@@ -27,7 +27,7 @@ export const TaskCreateSchema = z.object({
   title: z.string().min(5).max(40),
   description: z.string().max(500).default(''),
   priority_id: z.number().int().positive().default(3),
-  due_date: z.string().optional(),
+  due_date: z.string().nullable().optional(),
   completed: z.boolean().default(false),
   tag_ids: z.array(z.number().int()).max(7).optional(),
   subtasks: z.array(SubtaskCreateSchema).optional(),
@@ -37,7 +37,7 @@ export const TaskUpdateSchema = z.object({
   title: z.string().min(5).max(40).optional(),
   description: z.string().max(500).optional(),
   priority_id: z.number().int().positive().optional(),
-  due_date: z.string().optional(),
+  due_date: z.string().nullable().optional(),
   completed: z.boolean().optional(),
   tag_ids: z.array(z.number().int()).max(7).optional(),
 });

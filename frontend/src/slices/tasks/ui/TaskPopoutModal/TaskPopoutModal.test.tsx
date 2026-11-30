@@ -76,9 +76,32 @@ describe('TaskPopoutModal component', () => {
     expect(saveSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'New Test Task',
+        due_date: null,
       }),
       false,
       undefined
+    );
+  });
+
+  it('sends due_date as null when clearing due date in edit mode', () => {
+    const saveSpy = vi.spyOn(taskState, 'saveTask').mockResolvedValue(undefined);
+    taskState.isFormModalOpenSignal.value = true;
+    taskState.editingTaskSignal.value = mockTask;
+    render(<TaskPopoutModal />);
+
+    const dueDateInput = screen.getByLabelText(/due date/i);
+    fireEvent.input(dueDateInput, { target: { value: '' } });
+
+    const submitBtn = screen.getByRole('button', { name: /update task/i });
+    fireEvent.click(submitBtn);
+
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Existing Task Title',
+        due_date: null,
+      }),
+      true,
+      '42'
     );
   });
 });

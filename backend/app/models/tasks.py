@@ -21,9 +21,7 @@ class Tasks(Base):
     priority_id: Mapped[int] = mapped_column(
         ForeignKey("priorities.priority_id"), nullable=False, default=3, server_default="3"
     )
-    due_date: Mapped[datetime] = mapped_column(
-        nullable=False, default=lambda: datetime.now(UTC), server_default=func.current_date()
-    )
+    due_date: Mapped[datetime | None] = mapped_column(nullable=True, default=None)
     completed: Mapped[bool] = mapped_column(
         nullable=False, default=False, server_default=false(), index=True
     )
