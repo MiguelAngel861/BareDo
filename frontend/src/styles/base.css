@@ -44,19 +44,43 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Custom minimalist scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: var(--scrollbar-track);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--scrollbar-thumb);
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (pointer: coarse) {
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --scrollbar-thumb: ButtonText;
+    --scrollbar-thumb-hover: Highlight;
+  }
 }
 
 /* Tokens base y tema industrial suizo */
@@ -68,6 +92,9 @@
   --text-muted: #4b5563;
   --border: #d1d5db;
   --border-strong: #111111;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #9ca3af;
+  --scrollbar-thumb-hover: var(--text);
   --danger: #dc2626;
   --warning: #ca8a04;
   --success: #15803d;
@@ -95,6 +122,9 @@
     --text-muted: #9ca3af;
     --border: #333338;
     --border-strong: #f4f4f5;
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: color-mix(in srgb, var(--text-muted) 55%, transparent);
+    --scrollbar-thumb-hover: var(--text);
     --danger: #f87171;
     --warning: #eab308;
     --success: #4ade80;
