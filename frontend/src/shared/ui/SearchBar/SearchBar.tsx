@@ -43,19 +43,16 @@ export function SearchBar({
   onFocus,
   onBlur,
 }: SearchBarProps) {
-  const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<string>(value ?? defaultValue);
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<number | null>(null);
 
-  const currentValue = isControlled ? value : internalValue;
-
   useEffect(() => {
-    if (isControlled && value !== undefined) {
+    if (value !== undefined) {
       setInternalValue(value);
     }
-  }, [isControlled, value]);
+  }, [value]);
 
   useEffect(() => {
     return () => {
@@ -113,9 +110,7 @@ export function SearchBar({
 
   const handleInput = (e: Event) => {
     const val = (e.target as HTMLInputElement).value;
-    if (!isControlled) {
-      setInternalValue(val);
-    }
+    setInternalValue(val);
     onImmediateChange?.(val);
 
     if (debounceTimerRef.current !== null) {
@@ -133,15 +128,13 @@ export function SearchBar({
 
     if (e.key === 'Enter') {
       e.preventDefault();
-      triggerSearch(currentValue.trim());
+      triggerSearch(internalValue.trim());
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
 
-      if (currentValue) {
-        if (!isControlled) {
-          setInternalValue('');
-        }
+      if (internalValue) {
+        setInternalValue('');
         onImmediateChange?.('');
         triggerSearch('');
         onClear?.();
@@ -154,9 +147,7 @@ export function SearchBar({
     if (disabled) {
       return;
     }
-    if (!isControlled) {
-      setInternalValue('');
-    }
+    setInternalValue('');
     onImmediateChange?.('');
     triggerSearch('');
     onClear?.();
@@ -181,7 +172,7 @@ export function SearchBar({
     .filter(Boolean)
     .join(' ');
 
-  const hasValue = Boolean(currentValue && currentValue.length > 0);
+  const hasValue = internalValue.length > 0;
 
   return (
     <div class={containerClasses} role="search" aria-label={ariaLabel}>
@@ -199,7 +190,7 @@ export function SearchBar({
         id={id}
         name={name}
         class="search-bar-input"
-        value={currentValue}
+        value={internalValue}
         placeholder={placeholder}
         disabled={disabled}
         autoComplete="off"

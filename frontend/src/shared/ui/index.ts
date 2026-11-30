@@ -12,7 +12,6 @@ export {
 export { Dropdown, type DropdownOption, type DropdownProps } from './Dropdown/Dropdown.tsx';
 export { EmptyState, type EmptyStateProps } from './EmptyState/index.ts';
 export { InputField, type InputFieldProps } from './InputField/index.ts';
-export { Lazy } from './Lazy/Lazy.tsx';
 export { BaseModal, ConfirmModal, PopoutModal } from './Modal/index.ts';
 export { SearchBar, type SearchBarProps } from './SearchBar/index.ts';
 export { TagChip, type TagChipProps } from './TagChip/index.ts';

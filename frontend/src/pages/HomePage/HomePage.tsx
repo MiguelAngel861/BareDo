@@ -3,6 +3,7 @@ import { useLocation } from 'preact-iso';
 import { useDocumentTitle } from '@/shared/hooks/index.ts';
 import {
   Button,
+  CommandPalette,
   ConfirmModal,
   isCommandPaletteOpenSignal,
   openCommandPalette,
@@ -351,6 +352,7 @@ export function HomePage() {
       />
 
       <ShortcutHelpModal isOpen={isShortcutModalOpen} onClose={closeShortcutHelpModal} />
+      <CommandPalette />
     </div>
   );
 }

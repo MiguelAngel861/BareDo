@@ -55,12 +55,9 @@ export function ManageTagsModal() {
     }
   }, [tags.length, selectedIndex]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (editingTagId !== null) {
-      const frameId = requestAnimationFrame(() => {
-        editTagInputRef.current?.focus();
-      });
-      return () => cancelAnimationFrame(frameId);
+      editTagInputRef.current?.focus();
     }
   }, [editingTagId]);
 

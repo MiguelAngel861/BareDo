@@ -90,4 +90,20 @@ describe('CommandPalette component', () => {
     fireEvent.keyDown(input, { key: 'p', ctrlKey: true });
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('does not re-attach global keydown listener on signal updates while closed', () => {
+    const addSpy = vi.spyOn(window, 'addEventListener');
+    render(<CommandPalette />);
+
+    const initialKeydownAdds = addSpy.mock.calls.filter(([evt]) => evt === 'keydown').length;
+    expect(initialKeydownAdds).toBe(1);
+
+    tagsSignal.value = [
+      { tag_id: 1, name: 'one' },
+      { tag_id: 2, name: 'two' },
+    ];
+
+    const afterSignalAdds = addSpy.mock.calls.filter(([evt]) => evt === 'keydown').length;
+    expect(afterSignalAdds).toBe(1);
+  });
 });

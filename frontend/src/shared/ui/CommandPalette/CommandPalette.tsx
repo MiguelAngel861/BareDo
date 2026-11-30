@@ -30,10 +30,6 @@ export interface CommandOption {
 
 export function CommandPalette() {
   const isOpen = isCommandPaletteOpenSignal.value;
-  const [query, setQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
 
   // Keyboard shortcut listener for Ctrl+K / Cmd+K
   useEffect(() => {
@@ -46,16 +42,27 @@ export function CommandPalette() {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [prioritiesSignal.value, tagsSignal.value, tasksSignal.value]);
+  }, []);
 
-  // Reset query and selection synchronously on open
+  if (!isOpen) {
+    return null;
+  }
+
+  return <CommandPaletteDialog />;
+}
+
+function CommandPaletteDialog() {
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Reset query and focus search input synchronously on mount
   useLayoutEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      setSelectedIndex(0);
-      inputRef.current?.focus();
-    }
-  }, [isOpen]);
+    setQuery('');
+    setSelectedIndex(0);
+    inputRef.current?.focus();
+  }, []);
 
   const allCommands = useMemo<CommandOption[]>(() => {
     const commands: CommandOption[] = [
@@ -179,12 +186,10 @@ export function CommandPalette() {
   }, [filteredCommands.length, selectedIndex]);
 
   useEffect(() => {
-    if (isOpen) {
-      listRef.current
-        ?.querySelector('.command-palette-item--active')
-        ?.scrollIntoView?.({ block: 'nearest' });
-    }
-  }, [isOpen, selectedIndex]);
+    listRef.current
+      ?.querySelector('.command-palette-item--active')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedIndex]);
 
   const executeCommand = (cmd: CommandOption) => {
     closeCommandPalette();
@@ -210,7 +215,7 @@ export function CommandPalette() {
 
   return (
     <BaseModal
-      isOpen={isOpen}
+      isOpen={true}
       onClose={closeCommandPalette}
       ariaLabel="Command Palette"
       containerClassName="command-palette-container"

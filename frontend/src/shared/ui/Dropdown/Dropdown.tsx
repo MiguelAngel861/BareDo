@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './Dropdown.css';
 
 export interface DropdownOption {
@@ -59,15 +59,12 @@ export function Dropdown({
     };
   }, [isOpen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) {
       return;
     }
     const selectedIdx = options.findIndex((opt) => opt.value === value);
-    const frameId = requestAnimationFrame(() => {
-      focusOption(Math.max(selectedIdx, 0));
-    });
-    return () => cancelAnimationFrame(frameId);
+    focusOption(Math.max(selectedIdx, 0));
   }, [isOpen]);
 
   const closeAndReturnFocus = () => {

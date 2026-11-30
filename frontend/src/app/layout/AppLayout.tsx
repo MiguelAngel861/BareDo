@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { CommandPalette, ToastContainer } from '@/shared/ui/index.ts';
+import { ToastContainer } from '@/shared/ui/index.ts';
 import { initAuth } from '@/slices/auth/index.ts';
 
 export function AppLayout({ children }: { children: ComponentChildren }) {
@@ -11,7 +11,6 @@ export function AppLayout({ children }: { children: ComponentChildren }) {
   return (
     <div class="app-layout">
       <ToastContainer />
-      <CommandPalette />
       {children}
     </div>
   );

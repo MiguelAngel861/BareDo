@@ -159,4 +159,15 @@ describe('SearchBar Component', () => {
     rerender(<SearchBar value="beta" />);
     expect(input.value).toBe('beta');
   });
+
+  it('triggers search with typed text on Enter even when value prop is provided without onImmediateChange', () => {
+    const handleSearch = vi.fn();
+    render(<SearchBar value="" debounceMs={300} onSearch={handleSearch} />);
+
+    const input = screen.getByRole('searchbox');
+    fireEvent.input(input, { target: { value: 'Caps Lock' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(handleSearch).toHaveBeenCalledWith('Caps Lock');
+  });
 });

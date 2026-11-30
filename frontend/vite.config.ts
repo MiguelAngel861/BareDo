@@ -14,7 +14,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     cssCodeSplit: true,
-    sourcemap: true,
+    sourcemap: false,
     minify: 'esbuild',
   },
   server: {

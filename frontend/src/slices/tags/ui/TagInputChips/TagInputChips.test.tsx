@@ -124,4 +124,9 @@ describe('TagInputChips', () => {
     expect(input).toBeDisabled();
     expect(screen.getByPlaceholderText('Max tags reached')).toBeInTheDocument();
   });
+
+  it('does not trigger redundant fetchTags on mount', () => {
+    render(<TagInputChips tags={[]} onChange={vi.fn()} />);
+    expect(tagsState.fetchTags).not.toHaveBeenCalled();
+  });
 });
