@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import { InteractiveSandbox } from './InteractiveSandbox.tsx';
 
 export function HeroSection(): JSX.Element {
@@ -12,10 +13,7 @@ export function HeroSection(): JSX.Element {
         const target = e.target as HTMLElement | null;
         const tagName = target?.tagName?.toLowerCase();
         if (
-          target?.isContentEditable ||
-          tagName === 'input' ||
-          tagName === 'textarea' ||
-          tagName === 'select' ||
+          isTypingTarget(e) ||
           tagName === 'button' ||
           tagName === 'a' ||
           target?.closest('.sandbox-container')
