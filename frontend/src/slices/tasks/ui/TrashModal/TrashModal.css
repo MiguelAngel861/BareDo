@@ -34,7 +34,11 @@
   gap: 0.5rem;
   max-height: 24rem;
   overflow-y: auto;
-  width: 100%;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 0.625rem;
+  margin-right: -1rem;
+  width: calc(100% + 1rem);
   box-sizing: border-box;
 }
 
