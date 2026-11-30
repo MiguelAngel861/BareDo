@@ -32,7 +32,7 @@ describe('TaskFiltersBar component', () => {
     fireEvent.input(searchInput, { target: { value: 'deploy' } });
 
     vi.advanceTimersByTime(350);
-    expect(setSearchSpy).toHaveBeenCalledWith('deploy', true);
+    expect(setSearchSpy).toHaveBeenCalledWith('deploy');
     vi.useRealTimers();
   });
 

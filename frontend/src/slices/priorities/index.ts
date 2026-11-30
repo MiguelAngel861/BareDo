@@ -6,7 +6,6 @@ export {
   getPriorityDescription,
   getPriorityLabel,
   prioritiesSignal,
-  priorityDescriptionsSignal,
 } from './priorities.state.ts';
 export * from './priorities.types.ts';
 export { PriorityDropdown, type PriorityDropdownProps } from './ui/PriorityDropdown/index.ts';

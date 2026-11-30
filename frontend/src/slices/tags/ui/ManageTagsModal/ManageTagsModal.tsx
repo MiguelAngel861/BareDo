@@ -35,7 +35,7 @@ export function ManageTagsModal() {
   const editTagInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen) {
       setSelectedIndex(0);
     }
@@ -288,7 +288,11 @@ export function ManageTagsModal() {
                     key={tag.tag_id}
                     class={`manage-tag-row ${idx === selectedIndex ? 'manage-tag-row--selected' : ''}`.trim()}
                     role="listitem"
-                    onMouseEnter={() => setSelectedIndex(idx)}
+                    onMouseMove={() => {
+                      if (selectedIndex !== idx) {
+                        setSelectedIndex(idx);
+                      }
+                    }}
                   >
                     <div class="manage-tag-info">
                       <TagChip name={tag.name} variant="default" size="sm" />

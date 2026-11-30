@@ -123,7 +123,7 @@ describe('HomePage component', () => {
     expect(document.title).toBe('Tasks — BareDo');
   });
 
-  it('waits for server-ready when user is not loaded yet and loads once on recovery', () => {
+  it('waits until user is loaded and fetches data once without relying on server-ready', async () => {
     authSignal.value = {
       token: 'valid-token',
       user: null,
@@ -131,7 +131,7 @@ describe('HomePage component', () => {
       isLoading: true,
     };
 
-    render(
+    const { rerender } = render(
       <LocationProvider>
         <HomePage />
       </LocationProvider>
@@ -142,7 +142,18 @@ describe('HomePage component', () => {
     expect(fetchTags).not.toHaveBeenCalled();
     expect(fetchTrashCount).not.toHaveBeenCalled();
 
-    window.dispatchEvent(new CustomEvent('server-ready'));
+    authSignal.value = {
+      token: 'valid-token',
+      user: { user_id: '1', username: 'antigravity_user', created_at: '2026-01-01' },
+      isAuthenticated: true,
+      isLoading: false,
+    };
+    rerender(
+      <LocationProvider>
+        <HomePage />
+      </LocationProvider>
+    );
+
     expect(loadTasks).toHaveBeenCalledTimes(1);
     expect(fetchPriorities).toHaveBeenCalledTimes(1);
     expect(fetchTags).toHaveBeenCalledTimes(1);

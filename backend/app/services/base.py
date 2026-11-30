@@ -19,6 +19,7 @@ class BaseService:
         except DomainError:
             raise
         except Exception as exc:
+            db.session.rollback()
             raise DatabaseError(str(exc)) from exc
 
     def _execute_in_transaction(self, fn):

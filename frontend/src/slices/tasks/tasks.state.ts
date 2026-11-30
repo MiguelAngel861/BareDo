@@ -130,28 +130,13 @@ export async function loadTasks(): Promise<void> {
   }
 }
 
-let searchDebounceTimeout: number | null = null;
-
-export function setSearch(title: string, immediate = false): void {
-  if (searchDebounceTimeout) {
-    clearTimeout(searchDebounceTimeout);
-    searchDebounceTimeout = null;
-  }
-
-  const applySearch = () => {
-    filtersSignal.value = {
-      ...filtersSignal.value,
-      title: title.trim() || undefined,
-      page: 1,
-    };
-    loadTasks();
+export function setSearch(title: string): void {
+  filtersSignal.value = {
+    ...filtersSignal.value,
+    title: title.trim() || undefined,
+    page: 1,
   };
-
-  if (immediate) {
-    applySearch();
-  } else {
-    searchDebounceTimeout = window.setTimeout(applySearch, 300);
-  }
+  loadTasks();
 }
 
 export function setFilter<K extends keyof TaskListParams>(key: K, value: TaskListParams[K]): void {

@@ -183,4 +183,40 @@ describe('apiClient', () => {
     expect(result).toEqual({ task_id: 1, title: 'Saved task' });
     expect(capturedPostBodies).toEqual(['{"title":"Saved task"}', '{"title":"Saved task"}']);
   });
+
+  it('does not log out user when retried request after 401 refresh returns a non-401 error (e.g. 422)', async () => {
+    const onUnauthorized = vi.fn();
+    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', validToken);
+    localStorage.setItem('refresh_token', 'rt');
+    configureApiAuth(() => localStorage.getItem('access_token'), onUnauthorized, vi.fn(), vi.fn());
+
+    mockFetch
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'new-at', refresh_token: 'new-rt' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid title',
+            status: 422,
+          }),
+          {
+            status: 422,
+            headers: { 'content-type': 'application/json' },
+          }
+        )
+      );
+
+    await expect(apiClient.post('tasks', { json: { title: 'a' } }).json()).rejects.toMatchObject({
+      status: 422,
+      code: 'VALIDATION_ERROR',
+    });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
 });

@@ -40,7 +40,7 @@ export function TaskFiltersBar() {
           enableGlobalShortcut={true}
           shortcutHint="/"
           debounceMs={300}
-          onSearch={(val) => setSearch(val, true)}
+          onSearch={(val) => setSearch(val)}
         />
       </div>
 

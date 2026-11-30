@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import { Button, Checkbox, InputField, PopoutModal, showToast } from '@/shared/ui/index.ts';
 import { PriorityDropdown } from '@/slices/priorities/index.ts';
@@ -32,14 +32,10 @@ export function TaskPopoutModal() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const frameId = requestAnimationFrame(() => {
+  useLayoutEffect(() => {
+    if (isOpen) {
       titleInputRef.current?.focus();
-    });
-    return () => cancelAnimationFrame(frameId);
+    }
   }, [isOpen]);
 
   useEffect(() => {

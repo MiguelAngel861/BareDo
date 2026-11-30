@@ -10,20 +10,11 @@ export const prioritiesSignal = signal<Priority[]>([
   { priority_id: 5, name: 'High', level: 5, description: 'Tareas críticas y urgentes' },
 ]);
 
-export const priorityDescriptionsSignal = signal<Map<number, string>>(new Map());
-
 export async function fetchPriorities(): Promise<void> {
   try {
     const res = await prioritiesApi.list();
     if (res.priorities && res.priorities.length > 0) {
       prioritiesSignal.value = res.priorities;
-      const descMap = new Map<number, string>();
-      for (const p of res.priorities) {
-        if (p.description) {
-          descMap.set(p.priority_id, p.description);
-        }
-      }
-      priorityDescriptionsSignal.value = descMap;
     }
   } catch {
     // Si falla, se usan las prioridades base por defecto
@@ -36,7 +27,7 @@ export function getPriorityLabel(id: number): string {
 }
 
 export function getPriorityDescription(id: number): string {
-  return priorityDescriptionsSignal.value.get(id) || '';
+  return prioritiesSignal.value.find((item) => item.priority_id === id)?.description ?? '';
 }
 
 export type PriorityBadgeVariant = 'danger' | 'solid' | 'outline' | 'default';

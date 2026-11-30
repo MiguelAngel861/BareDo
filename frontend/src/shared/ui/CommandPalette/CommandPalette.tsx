@@ -277,7 +277,11 @@ function CommandPaletteDialog() {
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => executeCommand(cmd)}
-                    onMouseEnter={() => setSelectedIndex(index)}
+                    onMouseMove={() => {
+                      if (selectedIndex !== index) {
+                        setSelectedIndex(index);
+                      }
+                    }}
                   >
                     <div class="command-palette-item-main">
                       <span class="command-palette-item-icon" aria-hidden="true">

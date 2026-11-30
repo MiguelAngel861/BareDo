@@ -38,7 +38,7 @@ export function TrashModal() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen) {
       setSelectedIndex(0);
     }
@@ -212,7 +212,11 @@ export function TrashModal() {
                   key={task.task_id}
                   class={`trash-item-row ${idx === selectedIndex ? 'trash-item-row--selected' : ''}`.trim()}
                   role="listitem"
-                  onMouseEnter={() => setSelectedIndex(idx)}
+                  onMouseMove={() => {
+                    if (selectedIndex !== idx) {
+                      setSelectedIndex(idx);
+                    }
+                  }}
                 >
                   <div class="trash-item-info">
                     <span class="trash-item-title">{task.title}</span>
