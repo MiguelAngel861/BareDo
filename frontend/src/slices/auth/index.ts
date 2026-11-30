@@ -8,4 +8,3 @@ export {
   register,
 } from './auth.state.ts';
 export * from './auth.types.ts';
-export { AuthCard, LoginForm, RegisterForm } from './ui/index.ts';
