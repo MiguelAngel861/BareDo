@@ -1,15 +1,13 @@
 import { useEffect } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { useDocumentTitle } from '@/shared/hooks/index.ts';
+import { Button, ConfirmModal, showToast } from '@/shared/ui/index.ts';
+import { authSignal, logout } from '@/slices/auth/index.ts';
 import {
-  Button,
   CommandPalette,
-  ConfirmModal,
   isCommandPaletteOpenSignal,
   openCommandPalette,
-  showToast,
-} from '@/shared/ui/index.ts';
-import { authSignal, logout } from '@/slices/auth/index.ts';
+} from '@/slices/command-palette/index.ts';
 import { fetchPriorities } from '@/slices/priorities/index.ts';
 import {
   fetchTags,

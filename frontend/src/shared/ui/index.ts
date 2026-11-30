@@ -2,13 +2,6 @@ export { Badge, type BadgeProps, type BadgeSize, type BadgeVariant } from './Bad
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button/index.ts';
 export { Checkbox, type CheckboxProps } from './Checkbox/index.ts';
 export { CloseIcon, type CloseIconProps } from './CloseIcon/index.ts';
-export {
-  CommandPalette,
-  closeCommandPalette,
-  isCommandPaletteOpenSignal,
-  openCommandPalette,
-  toggleCommandPalette,
-} from './CommandPalette/index.ts';
 export { Dropdown, type DropdownOption, type DropdownProps } from './Dropdown/Dropdown.tsx';
 export { EmptyState, type EmptyStateProps } from './EmptyState/index.ts';
 export { InputField, type InputFieldProps } from './InputField/index.ts';
