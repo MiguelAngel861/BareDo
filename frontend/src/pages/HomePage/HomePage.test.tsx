@@ -36,9 +36,10 @@ vi.mock('preact-iso', async () => {
   };
 });
 
-vi.mock('@/slices/tasks/index.ts', async () => {
-  const actual =
-    await vi.importActual<typeof import('@/slices/tasks/index.ts')>('@/slices/tasks/index.ts');
+vi.mock('@/slices/tasks/tasks.state.ts', async () => {
+  const actual = await vi.importActual<typeof import('@/slices/tasks/tasks.state.ts')>(
+    '@/slices/tasks/tasks.state.ts'
+  );
   return {
     ...actual,
     changePage: vi.fn(),

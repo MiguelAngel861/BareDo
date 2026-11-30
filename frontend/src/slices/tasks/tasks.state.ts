@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import { showToast } from '@/shared/ui/Toast/toast.state.ts';
+import { onTagMutation } from '@/slices/tags/tags.state.ts';
 import { tasksApi } from './tasks.api.ts';
 import type {
   PaginationMeta,
@@ -13,26 +14,37 @@ import type {
   TaskUpdate,
 } from './tasks.types.ts';
 
-export const tasksSignal = signal<Task[]>([]);
-export const isLoadingTasksSignal = signal<boolean>(false);
-
-export const paginationSignal = signal<PaginationMeta>({
+const DEFAULT_PAGINATION: PaginationMeta = {
   page: 1,
   per_page: 5,
   total_pages: 1,
   total_items: 0,
   has_prev: false,
   has_next: false,
-});
+};
 
-export const filtersSignal = signal<Partial<TaskListParams>>({
+const DEFAULT_FILTERS: Partial<TaskListParams> = {
   page: 1,
   per_page: 5,
   title: '',
   completed: undefined,
   priority_id: undefined,
   tag_ids: undefined,
-});
+};
+
+const DEFAULT_TRASH_PAGINATION: PaginationMeta = {
+  page: 1,
+  per_page: 10,
+  total_pages: 1,
+  total_items: 0,
+  has_prev: false,
+  has_next: false,
+};
+
+export const tasksSignal = signal<Task[]>([]);
+export const isLoadingTasksSignal = signal<boolean>(false);
+export const paginationSignal = signal<PaginationMeta>({ ...DEFAULT_PAGINATION });
+export const filtersSignal = signal<Partial<TaskListParams>>({ ...DEFAULT_FILTERS });
 
 export const editingTaskSignal = signal<Task | null>(null);
 export const isFormModalOpenSignal = signal<boolean>(false);
@@ -45,16 +57,45 @@ export const trashTasksSignal = signal<Task[]>([]);
 export const trashCountSignal = signal<number>(0);
 export const isTrashModalOpenSignal = signal<boolean>(false);
 export const isLoadingTrashSignal = signal<boolean>(false);
-export const trashPaginationSignal = signal<PaginationMeta>({
-  page: 1,
-  per_page: 10,
-  total_pages: 1,
-  total_items: 0,
-  has_prev: false,
-  has_next: false,
-});
+export const trashPaginationSignal = signal<PaginationMeta>({ ...DEFAULT_TRASH_PAGINATION });
 export const permanentDeletingTaskSignal = signal<Task | null>(null);
 export const isConfirmEmptyTrashOpenSignal = signal<boolean>(false);
+
+export function resetTasksState(): void {
+  tasksSignal.value = [];
+  trashTasksSignal.value = [];
+  trashCountSignal.value = 0;
+  filtersSignal.value = { ...DEFAULT_FILTERS };
+  paginationSignal.value = { ...DEFAULT_PAGINATION };
+  trashPaginationSignal.value = { ...DEFAULT_TRASH_PAGINATION };
+  selectedTaskIdSignal.value = null;
+  viewingTaskSignal.value = null;
+  editingTaskSignal.value = null;
+  deletingTaskSignal.value = null;
+  isFormModalOpenSignal.value = false;
+  isTrashModalOpenSignal.value = false;
+  isShortcutHelpModalOpenSignal.value = false;
+  permanentDeletingTaskSignal.value = null;
+  isConfirmEmptyTrashOpenSignal.value = false;
+}
+
+onTagMutation((event) => {
+  const mapTags =
+    event.type === 'updated'
+      ? (tags: Task['tags']) => tags.map((t) => (t.tag_id === event.tag.tag_id ? event.tag : t))
+      : (tags: Task['tags']) => tags.filter((t) => t.tag_id !== event.tagId);
+
+  tasksSignal.value = tasksSignal.value.map((task) => ({
+    ...task,
+    tags: mapTags(task.tags),
+  }));
+  if (viewingTaskSignal.value) {
+    viewingTaskSignal.value = {
+      ...viewingTaskSignal.value,
+      tags: mapTags(viewingTaskSignal.value.tags),
+    };
+  }
+});
 
 export function selectNextTask(): void {
   const tasks = tasksSignal.value;
@@ -139,12 +180,21 @@ export function setSearch(title: string): void {
   loadTasks();
 }
 
-export function setFilter<K extends keyof TaskListParams>(key: K, value: TaskListParams[K]): void {
+export function setFilters(partial: Partial<TaskListParams>): void {
   filtersSignal.value = {
     ...filtersSignal.value,
-    [key]: value,
+    ...partial,
     page: 1,
   };
+  loadTasks();
+}
+
+export function setFilter<K extends keyof TaskListParams>(key: K, value: TaskListParams[K]): void {
+  setFilters({ [key]: value });
+}
+
+export function clearFilters(): void {
+  filtersSignal.value = { ...DEFAULT_FILTERS };
   loadTasks();
 }
 
@@ -183,6 +233,15 @@ export async function toggleTaskComplete(task: Task): Promise<boolean> {
       viewingTaskSignal.value = { ...viewingTaskSignal.value, completed: previousStatus };
     }
     throw err;
+  }
+}
+
+export async function toggleTaskWithToast(task: Task): Promise<void> {
+  try {
+    const isCompleted = await toggleTaskComplete(task);
+    showToast(isCompleted ? 'Task marked as completed' : 'Task marked as pending', 'success');
+  } catch {
+    showToast('Failed to update status', 'error');
   }
 }
 
@@ -347,14 +406,7 @@ export async function executeEmptyTrash(): Promise<void> {
   await tasksApi.emptyTrash();
   trashTasksSignal.value = [];
   trashCountSignal.value = 0;
-  trashPaginationSignal.value = {
-    page: 1,
-    per_page: 10,
-    total_pages: 1,
-    total_items: 0,
-    has_prev: false,
-    has_next: false,
-  };
+  trashPaginationSignal.value = { ...DEFAULT_TRASH_PAGINATION };
 }
 
 export async function addSubtaskAction(taskId: TaskId, title: string): Promise<Subtask | null> {

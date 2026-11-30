@@ -1,5 +1,7 @@
 import { useLayoutEffect } from 'preact/hooks';
-import { Badge, Button, PopoutModal, showToast, TagChip } from '@/shared/ui/index.ts';
+import { Badge, Button, PopoutModal, TagChip } from '@/shared/ui/index.ts';
+import { formatDate, formatDateTime } from '@/shared/utils/date.ts';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import {
   getPriorityBadgeVariant,
   getPriorityDescription,
@@ -9,51 +11,11 @@ import {
   closeViewModal,
   openEditModal,
   requestDeleteTask,
-  toggleTaskComplete,
+  toggleTaskWithToast,
   viewingTaskSignal,
 } from '../../tasks.state.ts';
 import { SubtaskList } from '../SubtaskList/index.ts';
 import './TaskDetailModal.css';
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) {
-    return '';
-  }
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) {
-      return dateStr.substring(0, 10);
-    }
-    return d.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return dateStr.substring(0, 10);
-  }
-}
-
-function formatDateTime(dateStr?: string | null): string {
-  if (!dateStr) {
-    return '—';
-  }
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) {
-      return dateStr;
-    }
-    return d.toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return dateStr;
-  }
-}
 
 export function TaskDetailModal() {
   const task = viewingTaskSignal.value;
@@ -67,14 +29,7 @@ export function TaskDetailModal() {
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      if (
-        target?.isContentEditable ||
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select'
-      ) {
+      if (isTypingTarget(e)) {
         return;
       }
 
@@ -85,16 +40,7 @@ export function TaskDetailModal() {
         openEditModal(task);
       } else if (key === 'x') {
         e.preventDefault();
-        toggleTaskComplete(task)
-          .then((isCompleted) => {
-            showToast(
-              isCompleted ? 'Task marked as completed' : 'Task marked as pending',
-              'success'
-            );
-          })
-          .catch(() => {
-            showToast('Failed to update status', 'error');
-          });
+        void toggleTaskWithToast(task);
       } else if (key === 'd' || key === 'delete') {
         e.preventDefault();
         closeViewModal();
@@ -122,13 +68,8 @@ export function TaskDetailModal() {
     requestDeleteTask(task);
   };
 
-  const handleToggle = async () => {
-    try {
-      const isCompleted = await toggleTaskComplete(task);
-      showToast(isCompleted ? 'Task marked as completed' : 'Task marked as pending', 'success');
-    } catch {
-      showToast('Failed to update status', 'error');
-    }
+  const handleToggle = () => {
+    void toggleTaskWithToast(task);
   };
 
   return (

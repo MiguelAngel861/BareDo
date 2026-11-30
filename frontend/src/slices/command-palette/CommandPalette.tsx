@@ -4,6 +4,7 @@ import { BaseModal } from '@/shared/ui/Modal/index.ts';
 import { prioritiesSignal } from '@/slices/priorities/priorities.state.ts';
 import { openManageTagsModal, tagsSignal } from '@/slices/tags/index.ts';
 import {
+  clearFilters,
   openCreateModal,
   openShortcutHelpModal,
   openTrashModal,
@@ -80,12 +81,7 @@ function CommandPaletteDialog() {
         category: 'Quick Actions',
         label: 'Clear all filters',
         icon: '↺',
-        perform: () => {
-          setFilter('title', undefined);
-          setFilter('completed', undefined);
-          setFilter('priority_id', undefined);
-          setFilter('tag_ids', undefined);
-        },
+        perform: () => clearFilters(),
       },
       {
         id: 'action-filter-completed',

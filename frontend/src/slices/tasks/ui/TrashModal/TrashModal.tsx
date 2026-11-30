@@ -8,6 +8,8 @@ import {
   showToast,
   TagChip,
 } from '@/shared/ui/index.ts';
+import { formatDateTime } from '@/shared/utils/date.ts';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import {
   cancelEmptyTrash,
   cancelPermanentDeleteTask,
@@ -67,14 +69,7 @@ export function TrashModal() {
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      if (
-        target?.isContentEditable ||
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select'
-      ) {
+      if (isTypingTarget(e)) {
         return;
       }
 
@@ -126,23 +121,6 @@ export function TrashModal() {
   if (!isOpen) {
     return null;
   }
-
-  const formatDeletedDate = (dateStr?: string | null): string => {
-    if (!dateStr) {
-      return '';
-    }
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
 
   const handleRestore = async (task: Task) => {
     try {
@@ -221,7 +199,9 @@ export function TrashModal() {
                   <div class="trash-item-info">
                     <span class="trash-item-title">{task.title}</span>
                     <div class="trash-item-meta">
-                      {task.deleted_at && <span>DELETED {formatDeletedDate(task.deleted_at)}</span>}
+                      {task.deleted_at && (
+                        <span>DELETED {formatDateTime(task.deleted_at, '')}</span>
+                      )}
                       {task.tags && task.tags.length > 0 && (
                         <div class="trash-item-tags">
                           {task.tags.map((tag) => (

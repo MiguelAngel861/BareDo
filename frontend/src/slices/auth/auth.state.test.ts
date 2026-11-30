@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toastsSignal } from '@/shared/ui/Toast/toast.state.ts';
+import { tagsSignal } from '@/slices/tags/tags.state.ts';
+import {
+  selectedTaskIdSignal,
+  tasksSignal,
+  trashPaginationSignal,
+  viewingTaskSignal,
+} from '@/slices/tasks/tasks.state.ts';
 import { authApi } from './auth.api.ts';
 import { authSignal, initAuth, logout } from './auth.state.ts';
 
@@ -115,5 +122,47 @@ describe('auth.state initAuth resilience', () => {
     expect(authSignal.value.token).toBeNull();
     expect(authSignal.value.isAuthenticated).toBe(false);
     expect(toastsSignal.value.slice(before)).toHaveLength(0);
+  });
+
+  it('resets tasks, tags, selection, viewing modal and trash pagination on logout', () => {
+    const sampleTask = {
+      task_id: '7',
+      title: 'Private task',
+      description: null,
+      priority_id: 3,
+      due_date: null,
+      completed: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      tags: [],
+      subtasks: [],
+    };
+    tasksSignal.value = [sampleTask];
+    tagsSignal.value = [{ tag_id: 1, name: 'secret' }];
+    selectedTaskIdSignal.value = '7';
+    viewingTaskSignal.value = sampleTask;
+    trashPaginationSignal.value = {
+      page: 3,
+      per_page: 10,
+      total_pages: 4,
+      total_items: 35,
+      has_prev: true,
+      has_next: true,
+    };
+
+    logout();
+
+    expect(tasksSignal.value).toEqual([]);
+    expect(tagsSignal.value).toEqual([]);
+    expect(selectedTaskIdSignal.value).toBeNull();
+    expect(viewingTaskSignal.value).toBeNull();
+    expect(trashPaginationSignal.value).toEqual({
+      page: 1,
+      per_page: 10,
+      total_pages: 1,
+      total_items: 0,
+      has_prev: false,
+      has_next: false,
+    });
   });
 });

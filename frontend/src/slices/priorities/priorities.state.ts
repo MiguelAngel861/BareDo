@@ -1,4 +1,6 @@
 import { signal } from '@preact/signals';
+import { getErrorMessage } from '@/shared/api/errors/index.ts';
+import { showToast } from '@/shared/ui/Toast/toast.state.ts';
 import { prioritiesApi } from './priorities.api.ts';
 import type { Priority } from './priorities.types.ts';
 
@@ -10,14 +12,19 @@ export const prioritiesSignal = signal<Priority[]>([
   { priority_id: 5, name: 'High', level: 5, description: 'Tareas críticas y urgentes' },
 ]);
 
+export const prioritiesErrorSignal = signal<string | null>(null);
+
 export async function fetchPriorities(): Promise<void> {
+  prioritiesErrorSignal.value = null;
   try {
     const res = await prioritiesApi.list();
     if (res.priorities && res.priorities.length > 0) {
       prioritiesSignal.value = res.priorities;
     }
-  } catch {
-    // Si falla, se usan las prioridades base por defecto
+  } catch (err) {
+    const message = getErrorMessage(err, 'Failed to load priorities');
+    prioritiesErrorSignal.value = message;
+    showToast(message, 'error');
   }
 }
 

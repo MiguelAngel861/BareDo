@@ -104,4 +104,20 @@ describe('TaskPopoutModal component', () => {
       '42'
     );
   });
+
+  it('validates title and description via schema with 500-char description limit', () => {
+    const saveSpy = vi.spyOn(taskState, 'saveTask').mockResolvedValue(undefined);
+    taskState.isFormModalOpenSignal.value = true;
+    render(<TaskPopoutModal />);
+
+    const descriptionInput = screen.getByLabelText(/description/i);
+    expect(descriptionInput).toHaveAttribute('maxlength', '500');
+
+    const titleInput = screen.getByLabelText(/^title/i);
+    fireEvent.input(titleInput, { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: /create task/i }));
+
+    expect(screen.getByText('Title must be at least 5 characters')).toBeInTheDocument();
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
 });

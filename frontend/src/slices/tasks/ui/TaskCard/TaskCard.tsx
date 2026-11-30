@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { Badge, Button, showToast, TagChip } from '@/shared/ui/index.ts';
+import { Badge, Button, TagChip } from '@/shared/ui/index.ts';
+import { formatDate } from '@/shared/utils/date.ts';
 import {
   getPriorityBadgeVariant,
   getPriorityDescription,
@@ -10,7 +11,7 @@ import {
   openViewModal,
   requestDeleteTask,
   selectedTaskIdSignal,
-  toggleTaskComplete,
+  toggleTaskWithToast,
 } from '../../tasks.state.ts';
 import type { Task } from '../../tasks.types.ts';
 import './TaskCard.css';
@@ -70,9 +71,7 @@ export function TaskCard({ task }: { task: Task }) {
             {priorityLabel}
           </Badge>
 
-          {task.due_date && (
-            <span class="task-due-date">Due: {task.due_date.substring(0, 10)}</span>
-          )}
+          {task.due_date && <span class="task-due-date">Due: {formatDate(task.due_date)}</span>}
 
           {task.subtasks && task.subtasks.length > 0 && (
             <Badge variant="default" size="sm">
@@ -103,17 +102,9 @@ export function TaskCard({ task }: { task: Task }) {
           type="button"
           variant="secondary"
           size="sm"
-          onClick={async (e: MouseEvent) => {
+          onClick={(e: MouseEvent) => {
             e.stopPropagation();
-            try {
-              const isCompleted = await toggleTaskComplete(task);
-              showToast(
-                isCompleted ? 'Task marked as completed' : 'Task marked as pending',
-                'success'
-              );
-            } catch {
-              showToast('Failed to update status', 'error');
-            }
+            void toggleTaskWithToast(task);
           }}
         >
           {task.completed ? 'Mark Pending' : 'Mark Complete'}

@@ -7,6 +7,8 @@ export {
   isManageTagsModalOpenSignal,
   normalizeTagName,
   openManageTagsModal,
+  resetTagsState,
+  tagsErrorSignal,
   tagsSignal,
   updateTagState,
 } from './tags.state.ts';

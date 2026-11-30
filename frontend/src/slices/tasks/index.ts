@@ -5,6 +5,7 @@ export {
   cancelEmptyTrash,
   cancelPermanentDeleteTask,
   changePage,
+  clearFilters,
   closeFormModal,
   closeShortcutHelpModal,
   closeTrashModal,
@@ -33,16 +34,19 @@ export {
   requestDeleteTask,
   requestEmptyTrash,
   requestPermanentDeleteTask,
+  resetTasksState,
   restoreTaskAction,
   saveTask,
   selectedTaskIdSignal,
   selectNextTask,
   selectPrevTask,
   setFilter,
+  setFilters,
   setSearch,
   tasksSignal,
   toggleSubtaskAction,
   toggleTaskComplete,
+  toggleTaskWithToast,
   trashCountSignal,
   trashPaginationSignal,
   trashTasksSignal,
@@ -58,3 +62,4 @@ export { TaskList } from './ui/TaskList/index.ts';
 export { TaskPagination } from './ui/TaskPagination/index.ts';
 export { TaskPopoutModal } from './ui/TaskPopoutModal/index.ts';
 export { TrashModal } from './ui/TrashModal/index.ts';
+export { isAnyOverlayOpen, useTaskShortcuts } from './useTaskShortcuts.ts';

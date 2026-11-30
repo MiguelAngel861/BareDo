@@ -14,6 +14,7 @@ describe('ManageTagsModal', () => {
     vi.restoreAllMocks();
     tagsState.isManageTagsModalOpenSignal.value = true;
     tagsState.tagsSignal.value = [...mockTags];
+    tagsState.tagsErrorSignal.value = null;
   });
 
   it('does not render when modal is closed', () => {
@@ -29,6 +30,16 @@ describe('ManageTagsModal', () => {
 
     expect(screen.getByText('// NO TAGS FOUND')).toBeInTheDocument();
     expect(screen.getByText(/No tags created yet/i)).toBeInTheDocument();
+  });
+
+  it('renders load error state instead of empty state when fetchTags failed', () => {
+    tagsState.tagsSignal.value = [];
+    tagsState.tagsErrorSignal.value = 'Tags server down';
+    render(<ManageTagsModal />);
+
+    expect(screen.getByText('// FAILED TO LOAD TAGS')).toBeInTheDocument();
+    expect(screen.getByText('Tags server down')).toBeInTheDocument();
+    expect(screen.queryByText('// NO TAGS FOUND')).not.toBeInTheDocument();
   });
 
   it('renders list of tags cleanly without misleading per-page counts', () => {

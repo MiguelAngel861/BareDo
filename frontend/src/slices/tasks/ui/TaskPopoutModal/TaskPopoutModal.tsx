@@ -3,6 +3,7 @@ import { getErrorMessage } from '@/shared/api/errors/index.ts';
 import { Button, Checkbox, InputField, PopoutModal, showToast } from '@/shared/ui/index.ts';
 import { PriorityDropdown } from '@/slices/priorities/index.ts';
 import { type Tag, TagInputChips } from '@/slices/tags/index.ts';
+import { TaskCreateSchema, TaskUpdateSchema } from '../../tasks.schemas.ts';
 import {
   closeFormModal,
   editingTaskSignal,
@@ -64,25 +65,8 @@ export function TaskPopoutModal() {
     e.preventDefault();
     setFormError(null);
 
-    const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setTitleError('Title is required');
-      return;
-    }
-    if (cleanTitle.length < 5) {
-      setTitleError('Title must be at least 5 characters');
-      return;
-    }
-    if (cleanTitle.length > 40) {
-      setTitleError('Title must be 40 characters or less');
-      return;
-    }
-    setTitleError(null);
-
-    setIsSubmitting(true);
-
     const payload = {
-      title: cleanTitle,
+      title: title.trim(),
       description: description.trim(),
       priority_id: priorityId,
       completed,
@@ -93,8 +77,23 @@ export function TaskPopoutModal() {
       due_date: dueDate ? (dueDate.includes('T') ? dueDate : `${dueDate}T00:00:00Z`) : null,
     };
 
+    const parsed = (isEditing ? TaskUpdateSchema : TaskCreateSchema).safeParse(payload);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      if (issue?.path[0] === 'title') {
+        setTitleError(issue.message);
+      } else {
+        setTitleError(null);
+        setFormError(issue?.message || 'Invalid task data');
+      }
+      return;
+    }
+    setTitleError(null);
+
+    setIsSubmitting(true);
+
     try {
-      await saveTask(payload, isEditing, editingTask?.task_id);
+      await saveTask(parsed.data, isEditing, editingTask?.task_id);
       showToast(isEditing ? 'Task updated successfully' : 'Task created successfully', 'success');
     } catch (err) {
       setFormError(getErrorMessage(err, 'Failed to save task'));
@@ -130,8 +129,8 @@ export function TaskPopoutModal() {
           <textarea
             id="description"
             name="description"
-            maxLength={200}
-            placeholder="Task description (max 200 chars)"
+            maxLength={500}
+            placeholder="Task description (max 500 chars)"
             value={description}
             onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
           />

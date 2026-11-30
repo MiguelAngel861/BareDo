@@ -3,6 +3,7 @@ import { toastsSignal } from '@/shared/ui/Toast/toast.state.ts';
 import { tasksApi } from './tasks.api.ts';
 import {
   addSubtaskAction,
+  clearFilters,
   deleteSubtaskAction,
   deletingTaskSignal,
   executeDeleteTask,
@@ -10,9 +11,11 @@ import {
   loadTasks,
   paginationSignal,
   requestDeleteTask,
+  setFilters,
   tasksSignal,
   toggleSubtaskAction,
   toggleTaskComplete,
+  toggleTaskWithToast,
   viewingTaskSignal,
 } from './tasks.state.ts';
 import type { Subtask, Task } from './tasks.types.ts';
@@ -398,5 +401,40 @@ describe('tasks.state optimistic updates & rollback', () => {
     expect(tasksSignal.value[0]?.task_id).toBe('page-3');
     expect(paginationSignal.value.page).toBe(3);
     expect(tasksApi.getTrashCount).not.toHaveBeenCalled();
+  });
+
+  it('clearFilters and setFilters trigger a single loadTasks call', () => {
+    const listSpy = vi.spyOn(tasksApi, 'list');
+    listSpy.mockClear();
+
+    setFilters({ title: 'bug', completed: true, priority_id: 5 });
+    expect(listSpy).toHaveBeenCalledTimes(1);
+
+    clearFilters();
+    expect(listSpy).toHaveBeenCalledTimes(2);
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        page: 1,
+        title: '',
+        completed: undefined,
+        priority_id: undefined,
+        tag_ids: undefined,
+      })
+    );
+  });
+
+  it('toggleTaskWithToast shows success or error toast', async () => {
+    const before = toastsSignal.value.length;
+    vi.spyOn(tasksApi, 'patch').mockResolvedValueOnce({ ...sampleTask, completed: true });
+    await toggleTaskWithToast(sampleTask);
+
+    vi.spyOn(tasksApi, 'patch').mockRejectedValueOnce(new Error('fail'));
+    await toggleTaskWithToast(sampleTask);
+
+    const added = toastsSignal.value.slice(before);
+    expect(added.map((t) => [t.type, t.message])).toEqual([
+      ['success', 'Task marked as completed'],
+      ['error', 'Failed to update status'],
+    ]);
   });
 });

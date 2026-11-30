@@ -42,15 +42,23 @@ describe('priorities.state helpers', () => {
     expect(getPriorityDescription(1)).toBe('Do it now');
   });
 
-  it('fetchPriorities keeps current priorities on error', async () => {
+  it('fetchPriorities keeps current priorities on error and reports error via signal and toast', async () => {
+    const { toastsSignal } = await import('@/shared/ui/Toast/toast.state.ts');
     const { prioritiesApi } = await import('./priorities.api.ts');
-    const { fetchPriorities, prioritiesSignal } = await import('./priorities.state.ts');
+    const { fetchPriorities, prioritiesErrorSignal, prioritiesSignal } = await import(
+      './priorities.state.ts'
+    );
 
+    const before = toastsSignal.value.length;
     const currentPriorities = [...prioritiesSignal.value];
     vi.spyOn(prioritiesApi, 'list').mockRejectedValueOnce(new Error('Network failure'));
 
     await fetchPriorities();
 
     expect(prioritiesSignal.value).toEqual(currentPriorities);
+    expect(prioritiesErrorSignal.value).toBe('Network failure');
+    const added = toastsSignal.value.slice(before);
+    expect(added).toHaveLength(1);
+    expect(added[0]?.type).toBe('error');
   });
 });

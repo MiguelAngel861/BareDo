@@ -5,6 +5,7 @@ export {
   getPriorityBadgeVariant,
   getPriorityDescription,
   getPriorityLabel,
+  prioritiesErrorSignal,
   prioritiesSignal,
 } from './priorities.state.ts';
 export * from './priorities.types.ts';

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
+import { formatDate } from '@/shared/utils/date.ts';
 import * as taskState from '../../tasks.state.ts';
 import type { Task } from '../../tasks.types.ts';
 import { TaskCard } from './TaskCard.tsx';
@@ -44,7 +45,7 @@ describe('TaskCard component', () => {
     expect(screen.getByText('#frontend')).toBeInTheDocument();
     expect(screen.getByText('#architecture')).toBeInTheDocument();
     expect(screen.getByText('High')).toBeInTheDocument();
-    expect(screen.getByText('Due: 2026-12-31')).toBeInTheDocument();
+    expect(screen.getByText(`Due: ${formatDate('2026-12-31T00:00:00Z')}`)).toBeInTheDocument();
     expect(screen.getByText('1/2 SUBTASKS')).toBeInTheDocument();
     expect(screen.getByText('Mark Complete')).toBeInTheDocument();
     expect(screen.getByText('Edit')).toBeInTheDocument();

@@ -9,12 +9,14 @@ import {
   showToast,
   TagChip,
 } from '@/shared/ui/index.ts';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import {
   closeManageTagsModal,
   deleteTagState,
   findOrCreateTag,
   isManageTagsModalOpenSignal,
   normalizeTagName,
+  tagsErrorSignal,
   tagsSignal,
   updateTagState,
 } from '../../tags.state.ts';
@@ -24,6 +26,7 @@ import './ManageTagsModal.css';
 export function ManageTagsModal() {
   const isOpen = isManageTagsModalOpenSignal.value;
   const tags = tagsSignal.value;
+  const tagsError = tagsErrorSignal.value;
 
   const [newTagName, setNewTagName] = useState('');
   const [editingTagId, setEditingTagId] = useState<number | null>(null);
@@ -70,14 +73,7 @@ export function ManageTagsModal() {
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      if (
-        target?.isContentEditable ||
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select'
-      ) {
+      if (isTypingTarget(e)) {
         return;
       }
 
@@ -227,11 +223,19 @@ export function ManageTagsModal() {
           {error && <span class="error-message">{error}</span>}
 
           {tags.length === 0 ? (
-            <EmptyState
-              id="manage-tags-empty"
-              title="// NO TAGS FOUND"
-              description="No tags created yet. Use the field above to add your first tag."
-            />
+            tagsError ? (
+              <EmptyState
+                id="manage-tags-error"
+                title="// FAILED TO LOAD TAGS"
+                description={tagsError}
+              />
+            ) : (
+              <EmptyState
+                id="manage-tags-empty"
+                title="// NO TAGS FOUND"
+                description="No tags created yet. Use the field above to add your first tag."
+              />
+            )
           ) : (
             <div ref={listRef} class="manage-tags-list" role="list">
               {tags.map((tag, idx) => {

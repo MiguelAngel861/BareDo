@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isTypingTarget } from '@/shared/utils/dom.ts';
 import { CloseIcon } from '../CloseIcon/index.ts';
 import './SearchBar.css';
 
@@ -72,15 +73,7 @@ export function SearchBar({
         return;
       }
 
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      const isEditable =
-        target?.isContentEditable ||
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select';
-
-      if (isEditable) {
+      if (isTypingTarget(e)) {
         return;
       }
 
