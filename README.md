@@ -8,11 +8,11 @@ Try it live at [baredo.lunarblade.qzz.io](https://baredo.lunarblade.qzz.io).
 
 | Dashboard |
 |-----------|
-| ![Dashboard](screenshots/dashboard.png) |
+| ![Dashboard](assets/dashboard.png) |
 
 | Task Detail | Command Palette |
 |-------------|-----------------|
-| ![Task detail](screenshots/task-detail.png) | ![Command palette](screenshots/command-palette.png) |
+| ![Task detail](assets/task-detail.png) | ![Command palette](assets/command-palette.png) |
 
 ## Features
 
