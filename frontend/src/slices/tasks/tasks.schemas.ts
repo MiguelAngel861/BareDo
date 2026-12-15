@@ -26,11 +26,6 @@ export const SubtaskCreateSchema = z.object({
   completed: z._default(z.boolean(), false),
 });
 
-export const SubtaskUpdateSchema = z.object({
-  title: z.optional(z.string().check(z.minLength(1), z.maxLength(120))),
-  completed: z.optional(z.boolean()),
-});
-
 export const TaskCreateSchema = z.object({
   title: TaskTitleSchema,
   description: z._default(TaskDescriptionSchema, ''),
@@ -64,16 +59,6 @@ export const TaskResponseSchema = z.object({
   subtasks: z._default(z.array(SubtaskSchema), []),
 });
 
-export const TaskListParamsSchema = z.object({
-  page: z._default(z.int().check(z.positive()), 1),
-  per_page: z._default(z.int().check(z.positive(), z.maximum(100)), 5),
-  title: z.optional(z.string()),
-  completed: z.optional(z.boolean()),
-  priority_id: z.optional(z.int().check(z.positive())),
-  sort: z.optional(z.string()),
-  tag_ids: z.optional(z.array(z.int())),
-});
-
 export const PaginationMetaSchema = z.object({
   page: z.int().check(z.positive()),
   per_page: z.int().check(z.positive()),
@@ -86,4 +71,8 @@ export const PaginationMetaSchema = z.object({
 export const TaskListResponseSchema = z.object({
   tasks: z.array(TaskResponseSchema),
   meta: PaginationMetaSchema,
+});
+
+export const TrashCountResponseSchema = z.object({
+  count: z.int().check(z.nonnegative()),
 });

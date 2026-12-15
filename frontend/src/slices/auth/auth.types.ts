@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { z } from 'zod/mini';
 import type { AuthResponseSchema, MeResponseSchema, UserSchema } from './auth.schemas.ts';
 
 export type AuthResponse = z.infer<typeof AuthResponseSchema>;

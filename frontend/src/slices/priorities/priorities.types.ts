@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { z } from 'zod/mini';
 import type { PriorityListResponseSchema, PrioritySchema } from './priorities.schemas.ts';
 
 export type Priority = z.infer<typeof PrioritySchema>;

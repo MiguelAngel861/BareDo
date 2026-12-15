@@ -1,4 +1,10 @@
 import { apiClient } from '@/shared/api/client/index.ts';
+import {
+  SubtaskSchema,
+  TaskListResponseSchema,
+  TaskResponseSchema,
+  TrashCountResponseSchema,
+} from './tasks.schemas.ts';
 import type {
   Subtask,
   SubtaskCreate,
@@ -53,13 +59,14 @@ export const tasksApi = {
       tag_ids: params.tag_ids,
     };
     const searchParams = toSearchParams(merged);
-    return apiClient.get('tasks', { searchParams }).json<TaskListResponse>();
+    return apiClient.get('tasks', { searchParams }).json(TaskListResponseSchema);
   },
 
-  create: (data: TaskCreate): Promise<Task> => apiClient.post('tasks', { json: data }).json<Task>(),
+  create: (data: TaskCreate): Promise<Task> =>
+    apiClient.post('tasks', { json: data }).json(TaskResponseSchema),
 
   patch: (taskId: TaskId, data: Partial<TaskUpdate>): Promise<Task> =>
-    apiClient.patch(`tasks/${taskId}`, { json: data }).json<Task>(),
+    apiClient.patch(`tasks/${taskId}`, { json: data }).json(TaskResponseSchema),
 
   delete: (taskId: TaskId) => apiClient.delete(`tasks/${taskId}`),
 
@@ -76,24 +83,24 @@ export const tasksApi = {
     if (params.sort) {
       searchParams.sort = params.sort;
     }
-    return apiClient.get('tasks/trash', { searchParams }).json<TaskListResponse>();
+    return apiClient.get('tasks/trash', { searchParams }).json(TaskListResponseSchema);
   },
 
   getTrashCount: (): Promise<{ count: number }> =>
-    apiClient.get('tasks/trash/count').json<{ count: number }>(),
+    apiClient.get('tasks/trash/count').json(TrashCountResponseSchema),
 
   restore: (taskId: TaskId): Promise<Task> =>
-    apiClient.post(`tasks/${taskId}/restore`).json<Task>(),
+    apiClient.post(`tasks/${taskId}/restore`).json(TaskResponseSchema),
 
   permanentDelete: (taskId: TaskId) => apiClient.delete(`tasks/${taskId}/permanent`),
 
   emptyTrash: () => apiClient.delete('tasks/trash'),
 
   createSubtask: (taskId: TaskId, data: SubtaskCreate): Promise<Subtask> =>
-    apiClient.post(`tasks/${taskId}/subtasks`, { json: data }).json<Subtask>(),
+    apiClient.post(`tasks/${taskId}/subtasks`, { json: data }).json(SubtaskSchema),
 
   updateSubtask: (taskId: TaskId, subtaskId: SubtaskId, data: SubtaskUpdate): Promise<Subtask> =>
-    apiClient.patch(`tasks/${taskId}/subtasks/${subtaskId}`, { json: data }).json<Subtask>(),
+    apiClient.patch(`tasks/${taskId}/subtasks/${subtaskId}`, { json: data }).json(SubtaskSchema),
 
   deleteSubtask: (taskId: TaskId, subtaskId: SubtaskId) =>
     apiClient.delete(`tasks/${taskId}/subtasks/${subtaskId}`),

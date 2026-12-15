@@ -4,7 +4,6 @@ import {
   isCommandPaletteOpenSignal,
   openCommandPalette,
 } from '@/slices/command-palette/command-palette.state.ts';
-import { prioritiesErrorSignal } from '@/slices/priorities/priorities.state.ts';
 import { tagsSignal } from '@/slices/tags/tags.state.ts';
 import {
   selectedTaskIdSignal,
@@ -147,7 +146,6 @@ describe('auth.state initAuth resilience', () => {
     selectedTaskIdSignal.value = '7';
     viewingTaskSignal.value = sampleTask;
     openCommandPalette();
-    prioritiesErrorSignal.value = 'Priorities failed';
     trashPaginationSignal.value = {
       page: 3,
       per_page: 10,
@@ -164,7 +162,6 @@ describe('auth.state initAuth resilience', () => {
     expect(selectedTaskIdSignal.value).toBeNull();
     expect(viewingTaskSignal.value).toBeNull();
     expect(isCommandPaletteOpenSignal.value).toBe(false);
-    expect(prioritiesErrorSignal.value).toBeNull();
     expect(trashPaginationSignal.value).toEqual({
       page: 1,
       per_page: 10,

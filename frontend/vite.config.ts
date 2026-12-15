@@ -33,11 +33,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
-      '@/slices': path.resolve(__dirname, 'src/slices'),
-      '@/shared': path.resolve(__dirname, 'src/shared'),
-      '@/app': path.resolve(__dirname, 'src/app'),
-      '@/pages': path.resolve(__dirname, 'src/pages'),
-      '@/styles': path.resolve(__dirname, 'src/styles'),
     },
   },
   css: {
