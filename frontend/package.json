@@ -18,24 +18,24 @@
     "approve-builds": "pnpm approve-builds"
   },
   "dependencies": {
-    "@preact/signals": "^2.11.4",
-    "ky": "^2.2.0",
-    "preact": "^11.2.0",
+    "@preact/signals": "^2.12.0",
+    "ky": "^2.3.0",
+    "preact": "^11.3.0",
     "preact-iso": "^2.12.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
-    "@playwright/test": "^1.65.1",
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/preact": "^3.2.6",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
