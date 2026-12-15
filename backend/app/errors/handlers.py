@@ -86,6 +86,24 @@ def register_error_handlers(app: Flask):
 
         return api_error(code="NOT_FOUND", message=message, status=404, details=str(error))
 
+    @app.errorhandler(413)
+    def payload_too_large(error: HTTPException):
+        return api_error(
+            code="PAYLOAD_TOO_LARGE",
+            message="Request payload is too large",
+            status=413,
+            details=None,
+        )
+
+    @app.errorhandler(429)
+    def rate_limit_exceeded(error: HTTPException):
+        return api_error(
+            code="RATE_LIMITED",
+            message="Too many requests. Please try again later.",
+            status=429,
+            details=None,
+        )
+
     @app.errorhandler(500)
     def internal_server_error(error):
         # Una excepción genérica puede no tener .description (no es HTTPException).
@@ -134,6 +152,7 @@ def register_error_handlers(app: Flask):
 
     @app.errorhandler(DatabaseError)
     def database_error_handler(error: DatabaseError):
+        current_app.logger.exception("Database error", exc_info=error)
         return api_error(
             code="INTERNAL_ERROR",
             message="Database error",

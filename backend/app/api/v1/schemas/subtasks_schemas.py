@@ -1,10 +1,15 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+SubtaskTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
 
 
 class SubtaskBase(BaseModel):
-    title: str = Field(min_length=1, max_length=120)
+    title: SubtaskTitle
 
 
 class SubtaskCreate(SubtaskBase):
@@ -14,7 +19,7 @@ class SubtaskCreate(SubtaskBase):
 
 
 class SubtaskUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=120)
+    title: SubtaskTitle | None = None
     completed: bool | None = None
 
     model_config = ConfigDict(extra="forbid")

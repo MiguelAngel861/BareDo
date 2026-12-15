@@ -47,7 +47,7 @@ def register_middleware(app: Flask):
     # flask-limiter cuente la IP real del cliente y no la del proxy.
     # shortcut: solo es seguro si TODO acceso pasa por el proxy de confianza;
     # si alguien puede llegar directo al puerto de gunicorn, puede forjar IPs.
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     @app.after_request
     def add_security_headers(response):
@@ -82,8 +82,8 @@ def register_middleware(app: Flask):
             "content_length": response.content_length,
         }
 
-        # Log request body for POST/PUT/PATCH (except sensitive fields, truncated)
-        if request.method in ("POST", "PUT", "PATCH") and request.is_json:
+        # Log request body only in debug mode to avoid dumping private user payloads in production
+        if app.debug and request.method in ("POST", "PUT", "PATCH") and request.is_json:
             body = request.get_json(silent=True)
             if body:
                 masked = _mask_sensitive(body)

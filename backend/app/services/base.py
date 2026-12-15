@@ -25,9 +25,4 @@ class BaseService:
     def _execute_in_transaction(self, fn):
         with transactional() as session:
             repo = self._get_repo(session)
-            try:
-                return fn(repo)
-            except DomainError:
-                raise
-            except Exception as exc:
-                raise DatabaseError(str(exc)) from exc
+            return fn(repo)

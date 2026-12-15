@@ -1,12 +1,8 @@
 import json
 import logging
-import os
 from datetime import UTC, datetime
-from logging.handlers import RotatingFileHandler
 
 from flask import Flask
-
-from app.core.config import BASE_DIR
 
 # Atributos estándar de LogRecord que no se repiten en el JSON de extra fields.
 _RESERVED_FIELDS = frozenset(
@@ -56,7 +52,7 @@ class JSONFormatter(logging.Formatter):
         if record.exc_info:
             log_data["exception"] = self.formatException(record.exc_info)
 
-        return json.dumps(log_data)
+        return json.dumps(log_data, default=str)
 
 
 def configure_logging(app: Flask):
@@ -73,12 +69,3 @@ def configure_logging(app: Flask):
 
     console_handler.setFormatter(JSONFormatter())
     app.logger.handlers = [console_handler]
-
-    # File handler for production (ruta absoluta para no escribir en cwd arbitrario)
-    if not app.debug:
-        log_dir = BASE_DIR / "logs"
-        os.makedirs(log_dir, exist_ok=True)
-        file_handler = RotatingFileHandler(log_dir / "app.log", maxBytes=10485760, backupCount=10)
-        file_handler.setLevel(logging.INFO)
-        file_handler.setFormatter(JSONFormatter())
-        app.logger.addHandler(file_handler)

@@ -1,7 +1,8 @@
 import re
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 _PASSWORD_COMPLEXITY_RE = re.compile(
     r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,128}$"
@@ -9,7 +10,7 @@ _PASSWORD_COMPLEXITY_RE = re.compile(
 
 
 class UserCredentials(BaseModel):
-    username: str = Field(min_length=3, max_length=50)
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=50)]
     password: str = Field(min_length=8, max_length=128)
 
     model_config = ConfigDict(extra="forbid")
