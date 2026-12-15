@@ -1,12 +1,15 @@
 import uuid
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app import create_app
 from app.core.extensions import Base
 from app.core.extensions import db as _db
 from app.models.priorities import Priorities
+from app.models.subtasks import Subtasks
+from app.models.tags import Tags
+from app.models.task_tags import TaskTags
 from app.models.tasks import Tasks
 from app.models.users import Users
 
@@ -54,7 +57,10 @@ def app():
         Base.metadata.create_all(_db.get_engine())
         _seed_priorities()
         yield _app
+        _db.session.close()
+        _db.get_engine().dispose()
         Base.metadata.drop_all(_db.get_engine())
+        _db.get_engine().dispose()
 
 
 def _seed_priorities():
@@ -70,10 +76,20 @@ def client(app):
     return app.test_client()
 
 
+@pytest.fixture(scope="function", autouse=True)
+def _clean_tables(app):
+    yield
+    with app.app_context():
+        _db.session.rollback()
+        for model in (Subtasks, TaskTags, Tasks, Tags, Users):
+            _db.session.execute(delete(model))
+        _db.session.commit()
+        _db.session.close()
+
+
 @pytest.fixture(scope="function")
 def db_session(app):
     with app.app_context():
-        _db.session.begin_nested()
         yield _db.session
         _db.session.rollback()
 

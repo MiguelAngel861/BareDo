@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [preact()],
   test: {
     environment: 'happy-dom',
+    pool: 'vmThreads',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
@@ -21,11 +22,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
-      '@/slices': path.resolve(__dirname, 'src/slices'),
-      '@/shared': path.resolve(__dirname, 'src/shared'),
-      '@/app': path.resolve(__dirname, 'src/app'),
-      '@/pages': path.resolve(__dirname, 'src/pages'),
-      '@/styles': path.resolve(__dirname, 'src/styles'),
       '@tests': path.resolve(__dirname, 'tests'),
     },
   },

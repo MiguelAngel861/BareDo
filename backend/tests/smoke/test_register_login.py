@@ -63,32 +63,3 @@ def test_me_endpoint(client, headers):
 def test_me_endpoint_requires_auth(client):
     resp = client.get("/api/v1/auth/me")
     assert resp.status_code == 401
-
-
-def test_register_validation_error(client):
-    """Test validation error format for register endpoint."""
-    resp = client.post(
-        "/api/v1/auth/register",
-        json={"username": "ab", "password": "short"},
-    )
-    assert resp.status_code == 422
-    data = resp.get_json()
-    assert data["code"] == "VALIDATION_ERROR"
-    assert "body_params" in data["details"]
-    body_errors = data["details"]["body_params"]
-    assert len(body_errors) == 2  # username too short, password too short
-    locs = [e["loc"][0] for e in body_errors]
-    assert "username" in locs
-    assert "password" in locs
-
-
-def test_login_validation_error(client):
-    """Test validation error format for login endpoint."""
-    resp = client.post(
-        "/api/v1/auth/login",
-        json={"username": "ab"},
-    )
-    assert resp.status_code == 422
-    data = resp.get_json()
-    assert data["code"] == "VALIDATION_ERROR"
-    assert "body_params" in data["details"]

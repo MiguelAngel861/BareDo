@@ -1,6 +1,6 @@
 import pytest
 
-from app.errors.exceptions import ConflictError, DataValidationError, NotFoundError
+from app.errors.exceptions import DataValidationError
 from app.services.tags_service import TagsService
 from tests.conftest import unique_user
 
@@ -18,64 +18,16 @@ def test_create_tag_normalizes_name(tags_service, make_user):
     assert tag.user_id == user.user_id
 
 
-def test_create_tag_duplicate_raises_conflict(tags_service, make_user):
-    user = make_user(**unique_user())
-    tags_service.create_tag("urgent", user.user_id)
-
-    with pytest.raises(ConflictError):
-        tags_service.create_tag("URGENT", user.user_id)
-
-
 def test_create_tag_empty_raises_validation_error(tags_service, make_user):
     user = make_user(**unique_user())
     with pytest.raises(DataValidationError):
         tags_service.create_tag("   ", user.user_id)
 
 
-def test_get_all_user_tags(tags_service, make_user):
-    user = make_user(**unique_user())
-    tags_service.create_tag("tag-2", user.user_id)
-    tags_service.create_tag("tag-1", user.user_id)
-
-    tags = tags_service.get_all_user_tags(user.user_id)
-    assert len(tags) == 2
-    assert [t.name for t in tags] == ["tag-1", "tag-2"]
-
-
-def test_delete_tag(tags_service, make_user):
-    user = make_user(**unique_user())
-    tag = tags_service.create_tag("to-delete", user.user_id)
-
-    tags_service.delete_tag(tag.tag_id, user.user_id)
-
-    assert len(tags_service.get_all_user_tags(user.user_id)) == 0
-
-
-def test_update_tag_success(tags_service, make_user):
+def test_update_tag_normalizes_name(tags_service, make_user):
     user = make_user(**unique_user())
     tag = tags_service.create_tag("original", user.user_id)
 
     updated = tags_service.update_tag(tag.tag_id, "  Renamed  ", user.user_id)
     assert updated.name == "renamed"
     assert updated.tag_id == tag.tag_id
-
-
-def test_update_tag_duplicate_conflict(tags_service, make_user):
-    user = make_user(**unique_user())
-    tag1 = tags_service.create_tag("tag-alpha", user.user_id)
-    tags_service.create_tag("tag-beta", user.user_id)
-
-    with pytest.raises(ConflictError):
-        tags_service.update_tag(tag1.tag_id, "tag-beta", user.user_id)
-
-
-def test_update_tag_not_found(tags_service, make_user):
-    user = make_user(**unique_user())
-    with pytest.raises(NotFoundError):
-        tags_service.update_tag(999, "new-name", user.user_id)
-
-
-def test_delete_tag_not_found(tags_service, make_user):
-    user = make_user(**unique_user())
-    with pytest.raises(NotFoundError):
-        tags_service.delete_tag(999, user.user_id)

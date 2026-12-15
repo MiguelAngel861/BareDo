@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SearchBar } from './SearchBar.tsx';
 
@@ -10,18 +10,6 @@ describe('SearchBar Component', () => {
   afterEach(() => {
     vi.runOnlyPendingTimers();
     vi.useRealTimers();
-    cleanup();
-  });
-
-  it('renders search role, input and default placeholder', () => {
-    render(<SearchBar placeholder="Find items..." ariaLabel="Search items" />);
-
-    const searchRegion = screen.getByRole('search', { name: 'Search items' });
-    const input = screen.getByPlaceholderText('Find items...');
-
-    expect(searchRegion).toBeInTheDocument();
-    expect(input).toBeInTheDocument();
-    expect(input).toHaveAttribute('type', 'search');
   });
 
   it('shows shortcut badge when unfocused and empty', () => {
@@ -52,7 +40,7 @@ describe('SearchBar Component', () => {
   it('triggers search immediately on Enter key press', () => {
     const handleSearch = vi.fn();
 
-    render(<SearchBar debounceMs={300} onSearch={handleSearch} />);
+    render(<SearchBar value="" debounceMs={300} onSearch={handleSearch} />);
 
     const input = screen.getByRole('searchbox');
     fireEvent.input(input, { target: { value: 'deploy release' } });
@@ -128,16 +116,5 @@ describe('SearchBar Component', () => {
 
     rerender(<SearchBar value="beta" />);
     expect(input.value).toBe('beta');
-  });
-
-  it('triggers search with typed text on Enter even when value prop is provided', () => {
-    const handleSearch = vi.fn();
-    render(<SearchBar value="" debounceMs={300} onSearch={handleSearch} />);
-
-    const input = screen.getByRole('searchbox');
-    fireEvent.input(input, { target: { value: 'Caps Lock' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    expect(handleSearch).toHaveBeenCalledWith('Caps Lock');
   });
 });

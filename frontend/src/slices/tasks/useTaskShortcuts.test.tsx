@@ -30,6 +30,18 @@ describe('useTaskShortcuts', () => {
     selectedTaskIdSignal.value = '1';
   });
 
+  it('triggers toggle shortcut when no overlay or combobox is active', () => {
+    const [task] = tasksSignal.value;
+    expect(task).toBeDefined();
+    const patchSpy = vi.spyOn(tasksApi, 'patch').mockResolvedValue({
+      ...(task as NonNullable<typeof task>),
+      completed: true,
+    });
+    render(<Harness />);
+    fireEvent.keyDown(window, { key: 'x' });
+    expect(patchSpy).toHaveBeenCalledWith('1', { completed: true });
+  });
+
   it('detects open listbox overlays and ignores single-key shortcuts while dropdown is open', () => {
     const patchSpy = vi.spyOn(tasksApi, 'patch');
     const listbox = document.createElement('div');

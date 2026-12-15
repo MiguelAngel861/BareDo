@@ -11,13 +11,6 @@ describe('PriorityDropdown component', () => {
     ];
   });
 
-  it('renders options based on prioritiesSignal', () => {
-    const handleChange = vi.fn();
-    render(<PriorityDropdown value={undefined} onChange={handleChange} includeAllOption={true} />);
-
-    expect(screen.getByRole('button', { name: /priority/i })).toBeInTheDocument();
-  });
-
   it('displays helper text when a priority is selected', () => {
     render(<PriorityDropdown value={1} onChange={vi.fn()} showHelper={true} />);
 

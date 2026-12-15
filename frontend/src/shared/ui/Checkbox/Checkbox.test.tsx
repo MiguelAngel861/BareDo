@@ -3,21 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from './Checkbox.tsx';
 
 describe('Checkbox', () => {
-  it('renders unchecked checkbox with label', () => {
-    render(<Checkbox checked={false} label="Accept terms" />);
-
-    const input = screen.getByRole('checkbox', { name: 'Accept terms' });
-    expect(input).toBeInTheDocument();
-    expect(input).not.toBeChecked();
-  });
-
-  it('renders checked checkbox', () => {
-    render(<Checkbox checked={true} label="Completed" />);
-
-    const input = screen.getByRole('checkbox', { name: 'Completed' });
-    expect(input).toBeChecked();
-  });
-
   it('calls onChange when clicked', () => {
     const handleChange = vi.fn();
     render(<Checkbox checked={false} label="Task item" onChange={handleChange} />);

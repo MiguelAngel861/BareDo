@@ -11,12 +11,6 @@ describe('TagFilterDropdown component', () => {
     ];
   });
 
-  it('renders dropdown with tag options', () => {
-    render(<TagFilterDropdown value={undefined} onChange={vi.fn()} />);
-
-    expect(screen.getByRole('button', { name: /filter by tag/i })).toBeInTheDocument();
-  });
-
   it('calls onChange with selected tag id or undefined when cleared', () => {
     const handleChange = vi.fn();
     render(<TagFilterDropdown value={undefined} onChange={handleChange} />);

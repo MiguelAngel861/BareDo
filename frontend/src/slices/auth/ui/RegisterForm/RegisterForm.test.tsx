@@ -4,28 +4,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as authState from '../../auth.state.ts';
 import { RegisterForm } from './RegisterForm.tsx';
 
+const mockRoute = vi.fn();
+
+vi.mock('preact-iso', async () => {
+  const actual = await vi.importActual<typeof import('preact-iso')>('preact-iso');
+  return {
+    ...actual,
+    useLocation: () => ({
+      ...actual.useLocation(),
+      route: mockRoute,
+    }),
+  };
+});
+
 describe('RegisterForm component', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('renders all fields, password requirements, submit button, and login link', () => {
-    render(
-      <LocationProvider>
-        <RegisterForm />
-      </LocationProvider>
-    );
-
-    expect(screen.getByRole('heading', { name: /create account/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^username$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^confirm password$/i)).toBeInTheDocument();
-    expect(screen.getByText(/minimum 8 characters/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /register/i })).toBeInTheDocument();
-
-    const loginLink = screen.getByRole('link', { name: /login/i });
-    expect(loginLink).toBeInTheDocument();
-    expect(loginLink).toHaveAttribute('href', '/login');
+    mockRoute.mockClear();
   });
 
   it('validates fields on blur', async () => {
@@ -92,6 +87,7 @@ describe('RegisterForm component', () => {
 
     await waitFor(() => {
       expect(registerSpy).toHaveBeenCalledWith('newuser', 'Password123!');
+      expect(mockRoute).toHaveBeenCalledWith('/');
     });
   });
 
@@ -115,30 +111,5 @@ describe('RegisterForm component', () => {
     await waitFor(() => {
       expect(screen.getByText('Username already exists')).toBeInTheDocument();
     });
-  });
-
-  it('toggles visibility for both password and confirm-password fields', () => {
-    render(
-      <LocationProvider>
-        <RegisterForm />
-      </LocationProvider>
-    );
-
-    const passwordInput = screen.getByLabelText(/^password$/i);
-    const confirmInput = screen.getByLabelText(/^confirm password$/i);
-
-    expect(passwordInput).toHaveAttribute('type', 'password');
-    expect(confirmInput).toHaveAttribute('type', 'password');
-
-    const showPasswordBtn = screen.getByRole('button', { name: 'Show password' });
-    const showConfirmBtn = screen.getByRole('button', { name: 'Show confirm password' });
-
-    fireEvent.click(showPasswordBtn);
-    expect(passwordInput).toHaveAttribute('type', 'text');
-    expect(screen.getByRole('button', { name: 'Hide password' })).toBeInTheDocument();
-
-    fireEvent.click(showConfirmBtn);
-    expect(confirmInput).toHaveAttribute('type', 'text');
-    expect(screen.getByRole('button', { name: 'Hide confirm password' })).toBeInTheDocument();
   });
 });

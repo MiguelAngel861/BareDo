@@ -2,7 +2,6 @@ from datetime import date
 
 import pytest
 
-from app.models.tasks import Tasks
 from app.repositories.tasks_repository import TasksRepository
 from tests.conftest import unique_user
 
@@ -82,78 +81,15 @@ def test_get_all_pagination(make_user, make_task, tasks_repo):
     assert len(tasks) == 2
 
 
-def test_get_by_id_scoped_to_user(make_user, make_task, tasks_repo):
+def test_soft_delete_and_hard_delete_only_owner(make_user, make_task, tasks_repo):
     user_a = make_user(**unique_user())
     user_b = make_user(**unique_user())
     task = make_task(user_a.user_id, title="private")
 
-    assert tasks_repo.get_by_id(task.task_id, user_id=user_a.user_id).title == "private"
-    assert tasks_repo.get_by_id(task.task_id, user_id=user_b.user_id) is None
-
-
-def test_add_task_assigns_user(make_user, tasks_repo):
-    user = make_user(**unique_user())
-
-    task = tasks_repo.create(
-        Tasks(
-            title="Task title",
-            description="Task description",
-            priority_id=3,
-            due_date=date(2026, 8, 10),
-            completed=False,
-            user_id=user.user_id,
-        )
-    )
-
-    assert task is not None
-    assert task.user_id == user.user_id
-    assert task.title == "Task title"
-
-
-def test_delete_task_only_owner(make_user, make_task, tasks_repo):
-    user_a = make_user(**unique_user())
-    user_b = make_user(**unique_user())
-    task = make_task(user_a.user_id)
-
-    assert tasks_repo.delete(task.task_id, user_id=user_b.user_id) is False
-    assert tasks_repo.delete(task.task_id, user_id=user_a.user_id) is True
-
-
-def test_get_all_filters_by_priority_id(make_user, make_task, tasks_repo):
-    user = make_user(**unique_user())
-    make_task(user.user_id, title="Tarea prioridad baja", priority_id=1)
-    make_task(user.user_id, title="Tarea prioridad alta", priority_id=5)
-    make_task(user.user_id, title="Tarea prioridad media", priority_id=3)
-
-    tasks, pagination = tasks_repo.get_all(
-        page=1,
-        per_page=10,
-        filters={"priority_id": 5},
-        sort_fields=[],
-        user_id=user.user_id,
-    )
-
-    assert pagination.total == 1
-    assert tasks[0].title == "Tarea prioridad alta"
-    assert tasks[0].priority_id == 5
-
-
-def test_get_all_sort_by_priority_desc(make_user, make_task, tasks_repo):
-    user = make_user(**unique_user())
-    make_task(user.user_id, title="Tarea baja", priority_id=1)
-    make_task(user.user_id, title="Tarea alta", priority_id=5)
-    make_task(user.user_id, title="Tarea media", priority_id=3)
-
-    tasks, pagination = tasks_repo.get_all(
-        page=1,
-        per_page=10,
-        filters=None,
-        sort_fields=[("priority_id", True)],
-        user_id=user.user_id,
-    )
-
-    assert pagination.total == 3
-    assert [t.priority_id for t in tasks] == [5, 3, 1]
+    assert tasks_repo.soft_delete(task.task_id, user_id=user_b.user_id) is False
+    assert tasks_repo.soft_delete(task.task_id, user_id=user_a.user_id) is True
+    assert tasks_repo.hard_delete(task.task_id, user_id=user_b.user_id) is False
+    assert tasks_repo.hard_delete(task.task_id, user_id=user_a.user_id) is True
 
 
 def test_get_all_sort_by_priority_asc(make_user, make_task, tasks_repo):

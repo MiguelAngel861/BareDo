@@ -8,17 +8,26 @@ import {
   deletingTaskSignal,
   editingTaskSignal,
   executeDeleteTask,
+  executeEmptyTrash,
+  executePermanentDeleteTask,
   isLoadingTasksSignal,
   loadTasks,
   loadTrashTasks,
   paginationSignal,
+  permanentDeletingTaskSignal,
   requestDeleteTask,
+  restoreTaskAction,
+  selectedTaskIdSignal,
+  selectNextTask,
+  selectPrevTask,
   setFilters,
   tasksSignal,
   toggleSubtaskAction,
   toggleTaskComplete,
   toggleTaskWithToast,
+  trashCountSignal,
   trashErrorSignal,
+  trashTasksSignal,
   viewingTaskSignal,
 } from './tasks.state.ts';
 import type { Subtask, Task } from './tasks.types.ts';
@@ -166,15 +175,12 @@ describe('tasks.state optimistic updates & rollback', () => {
     const taskB = { ...sampleTask, task_id: 'task-b', title: 'Task B' };
     const taskC = { ...sampleTask, task_id: 'task-c', title: 'Task C' };
 
-    beforeEach(async () => {
-      const { selectedTaskIdSignal } = await import('./tasks.state.ts');
+    beforeEach(() => {
       tasksSignal.value = [taskA, taskB, taskC];
       selectedTaskIdSignal.value = 'task-a';
     });
 
-    it('cycles forward through tasks with selectNextTask', async () => {
-      const { selectNextTask, selectedTaskIdSignal } = await import('./tasks.state.ts');
-
+    it('cycles forward through tasks with selectNextTask', () => {
       selectNextTask();
       expect(selectedTaskIdSignal.value).toBe('task-b');
 
@@ -186,9 +192,7 @@ describe('tasks.state optimistic updates & rollback', () => {
       expect(selectedTaskIdSignal.value).toBe('task-a');
     });
 
-    it('cycles backward through tasks with selectPrevTask', async () => {
-      const { selectPrevTask, selectedTaskIdSignal } = await import('./tasks.state.ts');
-
+    it('cycles backward through tasks with selectPrevTask', () => {
       // From task-a backwards wraps around to last task
       selectPrevTask();
       expect(selectedTaskIdSignal.value).toBe('task-c');
@@ -210,9 +214,6 @@ describe('tasks.state optimistic updates & rollback', () => {
     };
 
     it('loadTrashTasks loads discarded tasks and sets count', async () => {
-      const { loadTrashTasks, trashTasksSignal, trashCountSignal } = await import(
-        './tasks.state.ts'
-      );
       vi.spyOn(tasksApi, 'listTrash').mockResolvedValue({
         tasks: [trashedTask],
         meta: {
@@ -232,9 +233,6 @@ describe('tasks.state optimistic updates & rollback', () => {
     });
 
     it('restoreTaskAction restores task and updates state', async () => {
-      const { restoreTaskAction, trashTasksSignal, trashCountSignal } = await import(
-        './tasks.state.ts'
-      );
       trashTasksSignal.value = [trashedTask];
       trashCountSignal.value = 1;
 
@@ -261,12 +259,6 @@ describe('tasks.state optimistic updates & rollback', () => {
     });
 
     it('executePermanentDeleteTask purges task and updates state', async () => {
-      const {
-        executePermanentDeleteTask,
-        permanentDeletingTaskSignal,
-        trashTasksSignal,
-        trashCountSignal,
-      } = await import('./tasks.state.ts');
       trashTasksSignal.value = [trashedTask];
       trashCountSignal.value = 1;
       permanentDeletingTaskSignal.value = trashedTask;
@@ -280,9 +272,6 @@ describe('tasks.state optimistic updates & rollback', () => {
     });
 
     it('executeEmptyTrash empties trash and resets count', async () => {
-      const { executeEmptyTrash, trashTasksSignal, trashCountSignal } = await import(
-        './tasks.state.ts'
-      );
       trashTasksSignal.value = [trashedTask];
       trashCountSignal.value = 1;
 
@@ -320,23 +309,44 @@ describe('tasks.state optimistic updates & rollback', () => {
 
       vi.spyOn(tasksApi, 'updateSubtask').mockRejectedValue(new Error('Network error'));
 
-      await expect(toggleSubtaskAction('task-123', mockSubtask)).rejects.toThrow('Network error');
+      const pending = toggleSubtaskAction('task-123', mockSubtask);
+
+      expect(tasksSignal.value[0]?.subtasks[0]?.completed).toBe(true);
+      expect(viewingTaskSignal.value?.subtasks[0]?.completed).toBe(true);
+
+      await expect(pending).rejects.toThrow('Network error');
 
       // Verify rollback occurred
       expect(tasksSignal.value[0]?.subtasks[0]?.completed).toBe(false);
       expect(viewingTaskSignal.value?.subtasks[0]?.completed).toBe(false);
     });
 
-    it('deleteSubtaskAction removes subtask from task and handles rollback on error', async () => {
+    it('deleteSubtaskAction removes subtask from task and rolls back on error', async () => {
       tasksSignal.value = [{ ...sampleTask, subtasks: [mockSubtask] }];
       viewingTaskSignal.value = { ...sampleTask, subtasks: [mockSubtask] };
+      editingTaskSignal.value = { ...sampleTask, subtasks: [mockSubtask] };
 
-      vi.spyOn(tasksApi, 'deleteSubtask').mockResolvedValue(new Response());
+      vi.spyOn(tasksApi, 'deleteSubtask').mockRejectedValueOnce(new Error('Delete failed'));
+
+      const pending = deleteSubtaskAction('task-123', 'sub-1');
+
+      expect(tasksSignal.value[0]?.subtasks).toHaveLength(0);
+      expect(viewingTaskSignal.value?.subtasks).toHaveLength(0);
+      expect(editingTaskSignal.value?.subtasks).toHaveLength(0);
+
+      await expect(pending).rejects.toThrow('Delete failed');
+
+      expect(tasksSignal.value[0]?.subtasks).toEqual([mockSubtask]);
+      expect(viewingTaskSignal.value?.subtasks).toEqual([mockSubtask]);
+      expect(editingTaskSignal.value?.subtasks).toEqual([mockSubtask]);
+
+      vi.spyOn(tasksApi, 'deleteSubtask').mockResolvedValueOnce(new Response());
 
       await deleteSubtaskAction('task-123', 'sub-1');
 
       expect(tasksSignal.value[0]?.subtasks).toHaveLength(0);
       expect(viewingTaskSignal.value?.subtasks).toHaveLength(0);
+      expect(editingTaskSignal.value?.subtasks).toHaveLength(0);
     });
   });
 

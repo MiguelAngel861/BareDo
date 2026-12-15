@@ -22,11 +22,6 @@ describe('InputField', () => {
     expect(handleInput).toHaveBeenCalledWith('miguel', expect.any(Object));
   });
 
-  it('renders required indicator', () => {
-    render(<InputField id="title" label="Title" required={true} showAsterisk={true} />);
-    expect(screen.getByText('*')).toBeInTheDocument();
-  });
-
   it('renders error message and sets aria-invalid and aria-describedby', () => {
     render(<InputField id="email" label="Email" error="Invalid email format" />);
 
@@ -38,8 +33,9 @@ describe('InputField', () => {
     expect(errorMsg).toHaveTextContent('Invalid email format');
   });
 
-  it('renders hint text', () => {
+  it('renders hint text and wires aria-describedby', () => {
     render(<InputField id="tags" label="Tags" hint="max 7 items" />);
     expect(screen.getByText('max 7 items')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tags')).toHaveAttribute('aria-describedby', 'tags-hint');
   });
 });

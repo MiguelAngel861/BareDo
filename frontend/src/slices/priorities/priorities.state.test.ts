@@ -1,12 +1,22 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toastsSignal } from '@/shared/ui/Toast/toast.state.ts';
+import { prioritiesApi } from './priorities.api.ts';
 import {
+  fetchPriorities,
   getPriorityBadgeVariant,
   getPriorityDescription,
   getPriorityLabel,
   prioritiesSignal,
 } from './priorities.state.ts';
 
+const initialPriorities = [...prioritiesSignal.value];
+
 describe('priorities.state helpers', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    prioritiesSignal.value = [...initialPriorities];
+  });
+
   it('returns default priority label if not found or correct name if found', () => {
     expect(getPriorityLabel(1)).toBe('Low');
     expect(getPriorityLabel(5)).toBe('High');
@@ -30,9 +40,6 @@ describe('priorities.state helpers', () => {
   });
 
   it('fetchPriorities updates signals on successful response', async () => {
-    const { prioritiesApi } = await import('./priorities.api.ts');
-    const { fetchPriorities } = await import('./priorities.state.ts');
-
     const mockPriorities = [{ priority_id: 1, name: 'Urgent', level: 1, description: 'Do it now' }];
     vi.spyOn(prioritiesApi, 'list').mockResolvedValueOnce({ priorities: mockPriorities });
 
@@ -43,10 +50,6 @@ describe('priorities.state helpers', () => {
   });
 
   it('fetchPriorities keeps current priorities on error and reports error via toast', async () => {
-    const { toastsSignal } = await import('@/shared/ui/Toast/toast.state.ts');
-    const { prioritiesApi } = await import('./priorities.api.ts');
-    const { fetchPriorities, prioritiesSignal } = await import('./priorities.state.ts');
-
     const before = toastsSignal.value.length;
     const currentPriorities = [...prioritiesSignal.value];
     vi.spyOn(prioritiesApi, 'list').mockRejectedValueOnce(new Error('Network failure'));

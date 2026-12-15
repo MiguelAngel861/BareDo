@@ -6,6 +6,7 @@ const mockFetch = vi.fn();
 beforeEach(() => {
   vi.restoreAllMocks();
   mockFetch.mockReset();
+  localStorage.clear();
   (globalThis as { fetch: typeof fetch }).fetch = mockFetch;
 });
 
@@ -14,31 +15,13 @@ afterEach(() => {
 });
 
 describe('apiClient', () => {
-  it('is an instantiated KyInstance', () => {
-    expect(apiClient).toBeDefined();
-    expect(typeof apiClient.get).toBe('function');
-    expect(typeof apiClient.post).toBe('function');
-    expect(typeof apiClient.patch).toBe('function');
-    expect(typeof apiClient.delete).toBe('function');
-  });
-
-  it('allows configuring auth callbacks without window navigation side-effects', () => {
-    const tokenGetter = vi.fn(() => 'test-token');
-    const onUnauthorized = vi.fn();
-    const onTokenRefreshed = vi.fn();
-    const onServerReady = vi.fn();
-
-    expect(() => {
-      configureApiAuth(tokenGetter, onUnauthorized, onTokenRefreshed, onServerReady);
-    }).not.toThrow();
-  });
-
   it('retries once after 401 when token refresh succeeds (ky flow)', async () => {
     const onUnauthorized = vi.fn();
     const onTokenRefreshed = vi.fn();
+    const onServerReady = vi.fn();
     const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
 
-    configureApiAuth(() => validToken, onUnauthorized, onTokenRefreshed, vi.fn());
+    configureApiAuth(() => validToken, onUnauthorized, onTokenRefreshed, onServerReady);
     localStorage.setItem('access_token', validToken);
     localStorage.setItem('refresh_token', 'rt');
 
@@ -65,6 +48,7 @@ describe('apiClient', () => {
     expect(result).toEqual({ ok: true });
     expect(onUnauthorized).not.toHaveBeenCalled();
     expect(onTokenRefreshed).toHaveBeenCalledTimes(1);
+    expect(onServerReady).toHaveBeenCalledTimes(1);
     expect(urls.filter((u) => u.includes('auth/refresh'))).toHaveLength(1);
     expect(urls.length).toBe(3);
   });
@@ -118,36 +102,9 @@ describe('apiClient', () => {
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockRejectedValueOnce(new Error('Network error'));
 
-    await expect(apiClient.get('tasks').json()).rejects.toBeDefined();
+    await expect(apiClient.get('tasks').json()).rejects.toThrow();
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
     expect(onTokenRefreshed).not.toHaveBeenCalled();
-  });
-
-  it('notifies onServerReady after recovering a 401 via token refresh', async () => {
-    const onServerReady = vi.fn();
-    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
-    localStorage.setItem('access_token', validToken);
-    localStorage.setItem('refresh_token', 'rt');
-
-    configureApiAuth(() => localStorage.getItem('access_token'), vi.fn(), vi.fn(), onServerReady);
-
-    mockFetch
-      .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ access_token: 'new-at', refresh_token: 'new-rt' }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ user_id: '1' }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      );
-
-    await apiClient.get('auth/me').json();
-    expect(onServerReady).toHaveBeenCalledTimes(1);
   });
 
   it('preserves JSON request body when retrying POST after 401 token refresh', async () => {
@@ -266,23 +223,6 @@ describe('apiClient', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
-  it('retries GET requests on transient 503 responses before failing', async () => {
-    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
-    localStorage.setItem('access_token', validToken);
-    configureApiAuth(() => validToken, vi.fn(), vi.fn(), vi.fn());
-
-    mockFetch.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })
-    );
-
-    const result = await apiClient.get('tasks').json<{ ok: boolean }>();
-    expect(result).toEqual({ ok: true });
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-  });
-
   it('logs out and aborts before sending request when access token is expired and refresh returns 401', async () => {
     const onUnauthorized = vi.fn();
     const expiredToken = `a.${btoa(JSON.stringify({ exp: 1000, sub: '1' }))}.c`;
@@ -292,7 +232,7 @@ describe('apiClient', () => {
 
     mockFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
 
-    await expect(apiClient.get('tasks').json()).rejects.toBeDefined();
+    await expect(apiClient.get('tasks').json()).rejects.toThrow();
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as tagsState from '../../tags.state.ts';
 import type { Tag } from '../../tags.types.ts';
@@ -56,13 +56,16 @@ describe('ManageTagsModal', () => {
 
     render(<ManageTagsModal />);
 
-    const input = screen.getByLabelText('New tag name');
+    const input = screen.getByLabelText('New tag name') as HTMLInputElement;
     fireEvent.input(input, { target: { value: 'urgent' } });
 
     const addBtn = screen.getByRole('button', { name: /\+ add tag/i });
     fireEvent.click(addBtn);
 
-    expect(createSpy).toHaveBeenCalledWith('urgent');
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith('urgent');
+      expect(input.value).toBe('');
+    });
   });
 
   it('allows editing a tag inline', async () => {
@@ -82,7 +85,10 @@ describe('ManageTagsModal', () => {
     const saveBtn = screen.getByRole('button', { name: 'Save' });
     fireEvent.click(saveBtn);
 
-    expect(updateSpy).toHaveBeenCalledWith(1, 'office');
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(1, 'office');
+      expect(screen.queryByRole('textbox', { name: 'Edit tag work' })).not.toBeInTheDocument();
+    });
   });
 
   it('allows deleting a tag via ConfirmModal confirmation', async () => {
@@ -98,7 +104,12 @@ describe('ManageTagsModal', () => {
     const confirmBtn = screen.getByRole('button', { name: 'Delete Tag' });
     fireEvent.click(confirmBtn);
 
-    expect(deleteSpy).toHaveBeenCalledWith(1);
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith(1);
+      expect(
+        screen.queryByText(/Are you sure you want to delete tag "#work"/i)
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('supports j/k/e/d/c keyboard navigation and isolates Escape when editing a tag', () => {
