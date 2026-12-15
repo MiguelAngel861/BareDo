@@ -125,7 +125,7 @@ describe('HomePage component', () => {
     expect(document.title).toBe('Tasks — BareDo');
   });
 
-  it('waits until user is loaded and fetches data once without relying on server-ready', async () => {
+  it('fetches data immediately when authenticated without waiting for user profile', async () => {
     authSignal.value = {
       token: 'valid-token',
       user: null,
@@ -139,10 +139,10 @@ describe('HomePage component', () => {
       </LocationProvider>
     );
 
-    expect(loadTasks).not.toHaveBeenCalled();
-    expect(fetchPriorities).not.toHaveBeenCalled();
-    expect(fetchTags).not.toHaveBeenCalled();
-    expect(fetchTrashCount).not.toHaveBeenCalled();
+    expect(loadTasks).toHaveBeenCalledTimes(1);
+    expect(fetchPriorities).toHaveBeenCalledTimes(1);
+    expect(fetchTags).toHaveBeenCalledTimes(1);
+    expect(fetchTrashCount).toHaveBeenCalledTimes(1);
 
     authSignal.value = {
       token: 'valid-token',

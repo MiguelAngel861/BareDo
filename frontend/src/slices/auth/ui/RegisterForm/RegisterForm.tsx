@@ -43,6 +43,9 @@ export function RegisterForm() {
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
     setGlobalError(null);
 
     const uErr = validateUsernameField(username);
@@ -61,7 +64,7 @@ export function RegisterForm() {
     setSubmitText('Registering...');
 
     try {
-      await register(username, password);
+      await register(username.trim(), password);
       location.route('/');
     } catch (err) {
       setGlobalError(getErrorMessage(err, 'Registration failed'));

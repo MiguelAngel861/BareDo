@@ -40,6 +40,7 @@ export function TrashModal() {
   const taskToPurge = permanentDeletingTaskSignal.value;
   const isConfirmEmptyOpen = isConfirmEmptyTrashOpenSignal.value;
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const isBusyRef = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -89,13 +90,17 @@ export function TrashModal() {
         }
       } else if (key === 'r') {
         const selected = tasks[selectedIndex];
-        if (selected) {
+        if (selected && !isBusyRef.current) {
           e.preventDefault();
+          isBusyRef.current = true;
           restoreTaskAction(selected)
             .then(() => showToast('Task restored', 'success'))
             .catch((err) =>
               showToast(`Error: ${getErrorMessage(err, 'Failed to restore task')}`, 'error')
-            );
+            )
+            .finally(() => {
+              isBusyRef.current = false;
+            });
         }
       } else if (key === 'd' || key === 'delete') {
         const selected = tasks[selectedIndex];
@@ -125,29 +130,47 @@ export function TrashModal() {
   }
 
   const handleRestore = async (task: Task) => {
+    if (isBusyRef.current) {
+      return;
+    }
+    isBusyRef.current = true;
     try {
       await restoreTaskAction(task);
       showToast('Task restored', 'success');
     } catch (err) {
       showToast(`Error: ${getErrorMessage(err, 'Failed to restore task')}`, 'error');
+    } finally {
+      isBusyRef.current = false;
     }
   };
 
   const handlePermanentDelete = async () => {
+    if (isBusyRef.current) {
+      return;
+    }
+    isBusyRef.current = true;
     try {
       await executePermanentDeleteTask();
       showToast('Task permanently deleted', 'success');
     } catch (err) {
       showToast(`Error: ${getErrorMessage(err, 'Failed to delete task permanently')}`, 'error');
+    } finally {
+      isBusyRef.current = false;
     }
   };
 
   const handleEmptyTrash = async () => {
+    if (isBusyRef.current) {
+      return;
+    }
+    isBusyRef.current = true;
     try {
       await executeEmptyTrash();
       showToast('Trash emptied', 'success');
     } catch (err) {
       showToast(`Error: ${getErrorMessage(err, 'Failed to empty trash')}`, 'error');
+    } finally {
+      isBusyRef.current = false;
     }
   };
 

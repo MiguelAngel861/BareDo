@@ -18,7 +18,8 @@ export function Button({
   fullWidth = false,
   isLoading = false,
   disabled = false,
-  class: className = '',
+  class: classProp = '',
+  className = '',
   children,
   ...props
 }: ButtonProps) {
@@ -27,6 +28,7 @@ export function Button({
     `app-btn--${variant}`,
     `app-btn--${size}`,
     fullWidth ? 'app-btn--full-width' : '',
+    classProp,
     className,
   ]
     .filter(Boolean)
