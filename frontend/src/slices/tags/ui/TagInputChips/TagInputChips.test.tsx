@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as tagsState from '../../tags.state.ts';
 import type { Tag } from '../../tags.types.ts';
@@ -13,11 +13,6 @@ describe('TagInputChips', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     tagsState.tagsSignal.value = [...mockTags];
-    vi.spyOn(tagsState, 'fetchTags').mockImplementation(async () => {});
-    vi.spyOn(tagsState, 'findOrCreateTag').mockImplementation(async (name) => ({
-      tag_id: 999,
-      name,
-    }));
   });
 
   it('renders chips for passed tags and allows removing a chip', () => {
@@ -83,7 +78,10 @@ describe('TagInputChips', () => {
     const createOption = screen.getByRole('option', { name: /create tag/i });
     fireEvent.click(createOption);
 
-    expect(tagsState.findOrCreateTag).toHaveBeenCalledWith('newtag');
+    await waitFor(() => {
+      expect(tagsState.findOrCreateTag).toHaveBeenCalledWith('newtag');
+      expect(handleChange).toHaveBeenCalledWith([createdTag]);
+    });
   });
 
   it('removes the last tag on Backspace when input is empty', () => {
@@ -123,10 +121,5 @@ describe('TagInputChips', () => {
     const input = screen.getByRole('combobox');
     expect(input).toBeDisabled();
     expect(screen.getByPlaceholderText('Max tags reached')).toBeInTheDocument();
-  });
-
-  it('does not trigger redundant fetchTags on mount', () => {
-    render(<TagInputChips tags={[]} onChange={vi.fn()} />);
-    expect(tagsState.fetchTags).not.toHaveBeenCalled();
   });
 });

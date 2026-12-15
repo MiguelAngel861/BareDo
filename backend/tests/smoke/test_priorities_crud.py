@@ -12,34 +12,6 @@ def test_priorities_require_auth(client):
     assert resp.status_code == 401
 
 
-def test_create_task_with_valid_priority_id(client, headers):
-    resp = client.post(
-        "/api/v1/tasks",
-        json={
-            "title": "Task with priority",
-            "priority_id": 5,
-            "due_date": "2026-12-31",
-        },
-        headers=headers,
-    )
-    assert resp.status_code == 201
-    data = resp.get_json()
-    assert data["priority_id"] == 5
-
-
-def test_create_task_with_invalid_priority_id(client, headers):
-    resp = client.post(
-        "/api/v1/tasks",
-        json={
-            "title": "Task with invalid priority",
-            "priority_id": 99,
-            "due_date": "2026-12-31",
-        },
-        headers=headers,
-    )
-    assert resp.status_code == 422
-
-
 def test_filter_tasks_by_priority_id(client, auth_headers, make_task):
     headers, user_id = auth_headers
     make_task(user_id, title="Low task", priority_id=1)

@@ -66,6 +66,9 @@ export function TaskPopoutModal() {
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
     setFormError(null);
 
     const payload = {

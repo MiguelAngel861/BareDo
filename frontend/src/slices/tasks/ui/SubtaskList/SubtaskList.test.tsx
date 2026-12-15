@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as taskState from '../../tasks.state.ts';
 import type { Subtask } from '../../tasks.types.ts';
@@ -71,12 +71,15 @@ describe('SubtaskList component', () => {
 
     render(<SubtaskList taskId="100" subtasks={mockSubtasks} />);
 
-    const input = screen.getByLabelText(/new subtask title/i);
+    const input = screen.getByLabelText(/new subtask title/i) as HTMLInputElement;
     fireEvent.input(input, { target: { value: 'New step' } });
 
     const addBtn = screen.getByRole('button', { name: /^add$/i });
     fireEvent.click(addBtn);
 
-    expect(addSpy).toHaveBeenCalledWith('100', 'New step');
+    await waitFor(() => {
+      expect(addSpy).toHaveBeenCalledWith('100', 'New step');
+      expect(input.value).toBe('');
+    });
   });
 });

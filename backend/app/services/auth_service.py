@@ -30,7 +30,7 @@ class AuthService(BaseService):
             raise ConflictError("Username already in use") from exc
 
     def login(self, username: str, password: str) -> Users | None:
-        user = self._execute_in_transaction(lambda repo: repo.get_by_username(username))
+        user = self._execute_read(lambda repo: repo.get_by_username(username))
         # Siempre comprobamos la contraseña (incluso si el usuario no existe)
         # para evitar timing attacks de enumeración de usuarios.
         if user is None:
@@ -41,4 +41,4 @@ class AuthService(BaseService):
         return None
 
     def get_user_by_id(self, user_id: int) -> Users | None:
-        return self._execute_in_transaction(lambda repo: repo.get_by_id(int(user_id)))
+        return self._execute_read(lambda repo: repo.get_by_id(int(user_id)))

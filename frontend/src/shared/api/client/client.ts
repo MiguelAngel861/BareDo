@@ -1,4 +1,4 @@
-import ky from 'ky';
+import ky, { HTTPError } from 'ky';
 import {
   clear,
   getAccessToken,
@@ -96,8 +96,16 @@ export const apiClient = ky.create({
         if (isAccessTokenExpired()) {
           try {
             await refreshAccessToken();
-          } catch {
-            // Continúa para manejar el 401 en afterResponse
+          } catch (err) {
+            const status = err instanceof HTTPError ? err.response.status : undefined;
+            if (!getRefreshToken() || status === 401) {
+              if (customOnUnauthorized) {
+                customOnUnauthorized();
+              } else {
+                clear();
+              }
+              throw err;
+            }
           }
         }
 
@@ -163,25 +171,31 @@ export const apiClient = ky.create({
           }
         }
 
-        // Normalize every non-ok response into a friendly, user-facing error so raw
-        // HTTP statuses, internal error codes and database details never reach the UI.
-        if (!response.ok) {
-          throw await createFriendlyError(response);
-        }
-
         return response;
+      },
+    ],
+    beforeError: [
+      async ({ error }) => {
+        if (error instanceof HTTPError) {
+          return createFriendlyError(error.response, error.data);
+        }
+        return error;
       },
     ],
   },
 });
 
-async function createFriendlyError(response: Response): Promise<Error> {
+async function createFriendlyError(response: Response, parsedData?: unknown): Promise<Error> {
   let mapped: MappedError | undefined;
   let code: string | undefined;
   try {
     // Backend error envelope is { code, message, status, details } directly
     // (some paths may nest it under { error: {...} }; accept both).
-    const raw = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    const raw = (
+      parsedData && typeof parsedData === 'object'
+        ? parsedData
+        : await response.json().catch(() => ({}))
+    ) as Record<string, unknown>;
     const backendError = (raw.error ?? raw) as unknown as ApiError | undefined;
     if (backendError?.code) {
       code = backendError.code;

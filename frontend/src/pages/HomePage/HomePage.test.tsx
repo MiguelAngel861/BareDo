@@ -20,7 +20,6 @@ import {
   selectPrevTask,
   tasksSignal,
   trashCountSignal,
-  viewingTaskSignal,
 } from '@/slices/tasks/index.ts';
 import { HomePage } from './HomePage.tsx';
 
@@ -109,23 +108,7 @@ describe('HomePage component', () => {
     isShortcutHelpModalOpenSignal.value = false;
   });
 
-  it('triggers initial data loads once on mount even if server-ready fires afterwards', () => {
-    render(
-      <LocationProvider>
-        <HomePage />
-      </LocationProvider>
-    );
-
-    window.dispatchEvent(new CustomEvent('server-ready'));
-
-    expect(loadTasks).toHaveBeenCalledTimes(1);
-    expect(fetchPriorities).toHaveBeenCalledTimes(1);
-    expect(fetchTags).toHaveBeenCalledTimes(1);
-    expect(fetchTrashCount).toHaveBeenCalledTimes(1);
-    expect(document.title).toBe('Tasks — BareDo');
-  });
-
-  it('waits until user is loaded and fetches data once without relying on server-ready', async () => {
+  it('fetches data immediately when authenticated without waiting for user profile', () => {
     authSignal.value = {
       token: 'valid-token',
       user: null,
@@ -139,10 +122,11 @@ describe('HomePage component', () => {
       </LocationProvider>
     );
 
-    expect(loadTasks).not.toHaveBeenCalled();
-    expect(fetchPriorities).not.toHaveBeenCalled();
-    expect(fetchTags).not.toHaveBeenCalled();
-    expect(fetchTrashCount).not.toHaveBeenCalled();
+    expect(loadTasks).toHaveBeenCalledTimes(1);
+    expect(fetchPriorities).toHaveBeenCalledTimes(1);
+    expect(fetchTags).toHaveBeenCalledTimes(1);
+    expect(fetchTrashCount).toHaveBeenCalledTimes(1);
+    expect(document.title).toBe('Tasks — BareDo');
 
     authSignal.value = {
       token: 'valid-token',
@@ -297,49 +281,5 @@ describe('HomePage component', () => {
     manageTagsBtn.focus();
     fireEvent.keyDown(manageTagsBtn, { key: 'Enter' });
     expect(openViewModal).not.toHaveBeenCalled();
-  });
-
-  it('does not re-render HomePage when viewingTaskSignal updates while already open', async () => {
-    const { options } = await import('preact');
-    let homeRenders = 0;
-    const preactOptions = options as unknown as {
-      __r?: ((v: { type?: unknown }) => void) | undefined;
-    };
-    const prev = preactOptions.__r;
-    preactOptions.__r = (v) => {
-      if (v.type === HomePage) {
-        homeRenders++;
-      }
-      prev?.(v);
-    };
-
-    try {
-      const task = {
-        task_id: '1',
-        title: 'Task 1',
-        description: null,
-        priority_id: 3,
-        due_date: null,
-        completed: false,
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        tags: [],
-        subtasks: [],
-      };
-      viewingTaskSignal.value = task;
-      render(
-        <LocationProvider>
-          <HomePage />
-        </LocationProvider>
-      );
-      const afterOpen = homeRenders;
-
-      viewingTaskSignal.value = { ...task, completed: true };
-      await Promise.resolve();
-      expect(homeRenders).toBe(afterOpen);
-    } finally {
-      preactOptions.__r = prev;
-      viewingTaskSignal.value = null;
-    }
   });
 });

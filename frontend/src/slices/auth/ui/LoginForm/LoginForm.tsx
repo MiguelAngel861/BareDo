@@ -27,6 +27,9 @@ export function LoginForm() {
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
     setGlobalError(null);
 
     const uErr = validateUsernameField(username);
@@ -42,7 +45,7 @@ export function LoginForm() {
     setSubmitText('Logging in...');
 
     try {
-      await login(username, password);
+      await login(username.trim(), password);
       location.route('/');
     } catch (err) {
       setGlobalError(getErrorMessage(err, 'Login failed'));

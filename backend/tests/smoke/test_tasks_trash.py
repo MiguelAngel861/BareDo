@@ -72,6 +72,9 @@ def test_permanent_delete_task(client, headers):
     task = api_create_task(client, headers, title="Perm Task", tag_ids=[tag["tag_id"]])
     task_id = task["task_id"]
 
+    # Permanent delete before soft delete is rejected with 404
+    assert client.delete(f"/api/v1/tasks/{task_id}/permanent", headers=headers).status_code == 404
+
     # Soft delete first
     client.delete(f"/api/v1/tasks/{task_id}", headers=headers)
 

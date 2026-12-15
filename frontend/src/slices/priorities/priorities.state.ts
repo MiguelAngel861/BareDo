@@ -12,10 +12,7 @@ export const prioritiesSignal = signal<Priority[]>([
   { priority_id: 5, name: 'High', level: 5, description: 'Tareas críticas y urgentes' },
 ]);
 
-export const prioritiesErrorSignal = signal<string | null>(null);
-
 export async function fetchPriorities(): Promise<void> {
-  prioritiesErrorSignal.value = null;
   try {
     const res = await prioritiesApi.list();
     if (res.priorities && res.priorities.length > 0) {
@@ -23,7 +20,6 @@ export async function fetchPriorities(): Promise<void> {
     }
   } catch (err) {
     const message = getErrorMessage(err, 'Failed to load priorities');
-    prioritiesErrorSignal.value = message;
     showToast(message, 'error');
   }
 }

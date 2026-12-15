@@ -1,37 +1,80 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { LocationProvider } from 'preact-iso';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as authState from '../../auth.state.ts';
 import { LoginForm } from './LoginForm.tsx';
 
-describe('LoginForm component', () => {
-  it('renders username and password inputs with submit button', () => {
-    render(
-      <LocationProvider>
-        <LoginForm />
-      </LocationProvider>
-    );
+const mockRoute = vi.fn();
 
-    expect(screen.getByLabelText(/^username$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
-    const registerLink = screen.getByRole('link', { name: /register/i });
-    expect(registerLink).toHaveAttribute('href', '/register');
+vi.mock('preact-iso', async () => {
+  const actual = await vi.importActual<typeof import('preact-iso')>('preact-iso');
+  return {
+    ...actual,
+    useLocation: () => ({
+      ...actual.useLocation(),
+      route: mockRoute,
+    }),
+  };
+});
+
+describe('LoginForm component', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    mockRoute.mockClear();
   });
 
-  it('toggles password visibility when clicking the reveal button', () => {
+  it('prevents submission and shows validation errors when fields are invalid', () => {
+    const loginSpy = vi.spyOn(authState, 'login');
     render(
       <LocationProvider>
         <LoginForm />
       </LocationProvider>
     );
 
-    const passwordInput = screen.getByLabelText(/^password$/i);
-    expect(passwordInput).toHaveAttribute('type', 'password');
+    const form = document.getElementById('login-form');
+    expect(form).not.toBeNull();
+    if (form) {
+      fireEvent.submit(form);
+    }
 
-    const toggleBtn = screen.getByRole('button', { name: 'Show password' });
-    fireEvent.click(toggleBtn);
+    expect(loginSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('Username is required')).toBeInTheDocument();
+    expect(screen.getByText('Password is required')).toBeInTheDocument();
+  });
 
-    expect(passwordInput).toHaveAttribute('type', 'text');
-    expect(screen.getByRole('button', { name: 'Hide password' })).toBeInTheDocument();
+  it('trims username, calls login, and redirects to "/" on success', async () => {
+    const loginSpy = vi.spyOn(authState, 'login').mockResolvedValueOnce(undefined);
+    render(
+      <LocationProvider>
+        <LoginForm />
+      </LocationProvider>
+    );
+
+    fireEvent.input(screen.getByLabelText(/^username$/i), { target: { value: '  alice  ' } });
+    fireEvent.input(screen.getByLabelText(/^password$/i), { target: { value: 'Password123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /login/i }));
+
+    await waitFor(() => {
+      expect(loginSpy).toHaveBeenCalledWith('alice', 'Password123!');
+      expect(mockRoute).toHaveBeenCalledWith('/');
+    });
+  });
+
+  it('displays global error when login fails', async () => {
+    vi.spyOn(authState, 'login').mockRejectedValueOnce(new Error('Invalid username or password'));
+    render(
+      <LocationProvider>
+        <LoginForm />
+      </LocationProvider>
+    );
+
+    fireEvent.input(screen.getByLabelText(/^username$/i), { target: { value: 'alice' } });
+    fireEvent.input(screen.getByLabelText(/^password$/i), { target: { value: 'WrongPass1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /login/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Invalid username or password');
+    });
+    expect(mockRoute).not.toHaveBeenCalled();
   });
 });

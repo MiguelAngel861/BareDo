@@ -43,8 +43,11 @@ class BaseRepository[T]:
         count_stmt = select(func.count()).select_from(stmt.subquery())
         total = self.session.scalar(count_stmt) or 0
 
-        stmt = self._apply_sort(stmt, sort_fields, self.sortable_columns)
         offset: int = (page - 1) * per_page
+        if total == 0 or offset >= total:
+            return [], Pagination(page=page, per_page=per_page, total=total)
+
+        stmt = self._apply_sort(stmt, sort_fields, self.sortable_columns)
         data_stmt = stmt.offset(offset).limit(per_page)
         data_result: Sequence[T] = self.session.scalars(data_stmt).all()
 

@@ -240,6 +240,9 @@ export async function toggleTaskComplete(task: Task): Promise<boolean> {
 
   try {
     await tasksApi.patch(task.task_id, { completed: newStatus });
+    if (filtersSignal.value.completed !== undefined) {
+      loadTasks();
+    }
     return newStatus;
   } catch (err) {
     // 2. Rollback on failure
@@ -319,6 +322,12 @@ export async function executeDeleteTask(): Promise<void> {
   try {
     await tasksApi.delete(task.task_id);
     fetchTrashCount();
+    if (tasksSignal.value.length === 0 && (filtersSignal.value.page ?? 1) > 1) {
+      filtersSignal.value = {
+        ...filtersSignal.value,
+        page: (filtersSignal.value.page ?? 1) - 1,
+      };
+    }
     // Silent refresh to align pagination metadata if needed
     loadTasks();
   } catch (err) {
@@ -352,20 +361,31 @@ export async function fetchTrashCount(): Promise<void> {
   }
 }
 
+let loadTrashRequestId = 0;
+
 export async function loadTrashTasks(page = 1): Promise<void> {
+  const requestId = ++loadTrashRequestId;
   isLoadingTrashSignal.value = true;
   trashErrorSignal.value = null;
   try {
     const res = await tasksApi.listTrash({ page, per_page: 10 });
+    if (requestId !== loadTrashRequestId) {
+      return;
+    }
     trashTasksSignal.value = res.tasks;
     trashPaginationSignal.value = res.meta;
     trashCountSignal.value = res.meta.total_items;
   } catch (err) {
+    if (requestId !== loadTrashRequestId) {
+      return;
+    }
     const message = getErrorMessage(err, 'Failed to load trash');
     trashErrorSignal.value = message;
     showToast(message, 'error');
   } finally {
-    isLoadingTrashSignal.value = false;
+    if (requestId === loadTrashRequestId) {
+      isLoadingTrashSignal.value = false;
+    }
   }
 }
 

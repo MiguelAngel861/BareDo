@@ -63,15 +63,20 @@ describe('TaskCard component', () => {
   });
 
   it('scrolls into view when task is selected', () => {
+    const originalScrollIntoView = window.HTMLElement.prototype.scrollIntoView;
     const scrollMock = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollMock;
 
-    taskState.selectedTaskIdSignal.value = '123';
-    render(<TaskCard task={mockTask} />);
+    try {
+      taskState.selectedTaskIdSignal.value = '123';
+      render(<TaskCard task={mockTask} />);
 
-    expect(scrollMock).toHaveBeenCalledWith({
-      block: 'nearest',
-      behavior: 'smooth',
-    });
+      expect(scrollMock).toHaveBeenCalledWith({
+        block: 'nearest',
+        behavior: 'smooth',
+      });
+    } finally {
+      window.HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 });

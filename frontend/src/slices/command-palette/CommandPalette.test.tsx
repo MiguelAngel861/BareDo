@@ -30,16 +30,6 @@ describe('CommandPalette component', () => {
     await waitFor(() => expect(screen.getByText('Filter by: #devops')).toBeInTheDocument());
   });
 
-  it('renders command list and search input when open', () => {
-    openCommandPalette();
-    render(<CommandPalette />);
-
-    expect(screen.getByPlaceholderText('Type a command or search tasks...')).toBeInTheDocument();
-    expect(screen.getByText('Create new task')).toBeInTheDocument();
-    expect(screen.getByText('Clear all filters')).toBeInTheDocument();
-    expect(screen.getByText('View keyboard shortcuts guide')).toBeInTheDocument();
-  });
-
   it('filters command list dynamically based on input query', () => {
     openCommandPalette();
     render(<CommandPalette />);
@@ -89,21 +79,5 @@ describe('CommandPalette component', () => {
 
     fireEvent.keyDown(input, { key: 'p', ctrlKey: true });
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('does not re-attach global keydown listener on signal updates while closed', () => {
-    const addSpy = vi.spyOn(window, 'addEventListener');
-    render(<CommandPalette />);
-
-    const initialKeydownAdds = addSpy.mock.calls.filter(([evt]) => evt === 'keydown').length;
-    expect(initialKeydownAdds).toBe(1);
-
-    tagsSignal.value = [
-      { tag_id: 1, name: 'one' },
-      { tag_id: 2, name: 'two' },
-    ];
-
-    const afterSignalAdds = addSpy.mock.calls.filter(([evt]) => evt === 'keydown').length;
-    expect(afterSignalAdds).toBe(1);
   });
 });

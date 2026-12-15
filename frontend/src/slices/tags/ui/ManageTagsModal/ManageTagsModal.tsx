@@ -33,6 +33,7 @@ export function ManageTagsModal() {
   const [editingName, setEditingName] = useState('');
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const newTagInputRef = useRef<HTMLInputElement>(null);
   const editTagInputRef = useRef<HTMLInputElement>(null);
@@ -119,6 +120,9 @@ export function ManageTagsModal() {
 
   const handleCreate = async (e: Event) => {
     e.preventDefault();
+    if (isBusy) {
+      return;
+    }
     const clean = normalizeTagName(newTagName);
     if (!clean) {
       return;
@@ -129,9 +133,14 @@ export function ManageTagsModal() {
     }
 
     setError(null);
-    const created = await findOrCreateTag(clean);
-    if (created) {
-      setNewTagName('');
+    setIsBusy(true);
+    try {
+      const created = await findOrCreateTag(clean);
+      if (created) {
+        setNewTagName('');
+      }
+    } finally {
+      setIsBusy(false);
     }
   };
 
@@ -148,6 +157,9 @@ export function ManageTagsModal() {
   };
 
   const handleSaveEdit = async (tagId: number) => {
+    if (isBusy) {
+      return;
+    }
     const clean = normalizeTagName(editingName);
     if (!clean) {
       setError('Tag name cannot be empty');
@@ -159,6 +171,7 @@ export function ManageTagsModal() {
     }
 
     setError(null);
+    setIsBusy(true);
     try {
       const res = await updateTagState(tagId, clean);
       if (res) {
@@ -168,21 +181,26 @@ export function ManageTagsModal() {
       }
     } catch (err) {
       showToast(getErrorMessage(err, 'Failed to update tag'), 'error');
+    } finally {
+      setIsBusy(false);
     }
   };
 
   const handleConfirmDelete = async () => {
-    if (!tagToDelete) {
+    if (!tagToDelete || isBusy) {
       return;
     }
     const name = tagToDelete.name;
+    setIsBusy(true);
     try {
       await deleteTagState(tagToDelete.tag_id);
       showToast(`Tag #${name} deleted`, 'info');
     } catch (err) {
       showToast(getErrorMessage(err, 'Failed to delete tag'), 'error');
+    } finally {
+      setIsBusy(false);
+      setTagToDelete(null);
     }
-    setTagToDelete(null);
   };
 
   return (

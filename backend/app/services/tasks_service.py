@@ -61,7 +61,6 @@ class TasksService(BaseService):
                         completed=s.get("completed", False),
                     )
                     for s in subtasks_data
-                    if s.get("title", "").strip()
                 ]
             return repo.create(task)
 

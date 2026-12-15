@@ -1,6 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as tagsState from '@/slices/tags/tags.state.ts';
 import * as taskState from '../../tasks.state.ts';
 import type { Task } from '../../tasks.types.ts';
 import { TaskPopoutModal } from './TaskPopoutModal.tsx';
@@ -21,7 +20,6 @@ describe('TaskPopoutModal component', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(tagsState, 'fetchTags').mockImplementation(async () => {});
     taskState.isFormModalOpenSignal.value = false;
     taskState.editingTaskSignal.value = null;
   });
@@ -73,17 +71,19 @@ describe('TaskPopoutModal component', () => {
     const submitBtn = screen.getByRole('button', { name: /create task/i });
     fireEvent.click(submitBtn);
 
-    expect(saveSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'New Test Task',
-        due_date: null,
-      }),
-      false,
-      undefined
-    );
+    await waitFor(() => {
+      expect(saveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'New Test Task',
+          due_date: null,
+        }),
+        false,
+        undefined
+      );
+    });
   });
 
-  it('sends due_date as null when clearing due date in edit mode', () => {
+  it('sends due_date as null when clearing due date in edit mode', async () => {
     const saveSpy = vi.spyOn(taskState, 'saveTask').mockResolvedValue(undefined);
     taskState.isFormModalOpenSignal.value = true;
     taskState.editingTaskSignal.value = mockTask;
@@ -95,14 +95,16 @@ describe('TaskPopoutModal component', () => {
     const submitBtn = screen.getByRole('button', { name: /update task/i });
     fireEvent.click(submitBtn);
 
-    expect(saveSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Existing Task Title',
-        due_date: null,
-      }),
-      true,
-      '42'
-    );
+    await waitFor(() => {
+      expect(saveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Existing Task Title',
+          due_date: null,
+        }),
+        true,
+        '42'
+      );
+    });
   });
 
   it('validates title and description via schema with 500-char description limit', () => {
@@ -110,14 +112,25 @@ describe('TaskPopoutModal component', () => {
     taskState.isFormModalOpenSignal.value = true;
     render(<TaskPopoutModal />);
 
+    const titleInput = screen.getByLabelText(/^title/i);
     const descriptionInput = screen.getByLabelText(/description/i);
     expect(descriptionInput).toHaveAttribute('maxlength', '500');
 
-    const titleInput = screen.getByLabelText(/^title/i);
     fireEvent.input(titleInput, { target: { value: 'abc' } });
     fireEvent.click(screen.getByRole('button', { name: /create task/i }));
 
     expect(screen.getByText('Title must be at least 5 characters')).toBeInTheDocument();
+    expect(saveSpy).not.toHaveBeenCalled();
+
+    fireEvent.input(titleInput, { target: { value: 'Valid Task Title' } });
+    fireEvent.input(descriptionInput, { target: { value: 'x'.repeat(501) } });
+    const form = titleInput.closest('form');
+    expect(form).not.toBeNull();
+    if (form) {
+      fireEvent.submit(form);
+    }
+
+    expect(screen.getByText('Description must be 500 characters or less')).toBeInTheDocument();
     expect(saveSpy).not.toHaveBeenCalled();
   });
 

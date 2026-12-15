@@ -25,16 +25,22 @@ describe('getErrorMessage helper', () => {
 });
 
 describe('mapBackendError', () => {
-  it('maps CONFLICT to a friendly message without field errors', () => {
-    const result = mapBackendError({
+  it('maps CONFLICT preserving backend message without field errors', () => {
+    const userConflict = mapBackendError({
       code: 'CONFLICT',
-      message: 'Username already exists',
+      message: 'Username already in use',
       status: 409,
     });
+    expect(userConflict.title).toBe('Conflict');
+    expect(userConflict.message).toBe('Username already in use');
+    expect(userConflict.fieldErrors).toBeNull();
 
-    expect(result.title).toBe('Conflict');
-    expect(result.message).toBe('Username already in use');
-    expect(result.fieldErrors).toBeNull();
+    const tagConflict = mapBackendError({
+      code: 'CONFLICT',
+      message: "Tag 'work' already exists",
+      status: 409,
+    });
+    expect(tagConflict.message).toBe("Tag 'work' already exists");
   });
 
   it('maps VALIDATION_ERROR and extracts field errors', () => {

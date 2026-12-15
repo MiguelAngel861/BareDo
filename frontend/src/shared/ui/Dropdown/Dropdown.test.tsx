@@ -8,20 +8,6 @@ describe('Dropdown component', () => {
     { value: '2', label: 'Option Two' },
   ];
 
-  it('renders with placeholder when no value is selected', () => {
-    render(
-      <Dropdown
-        options={options}
-        value=""
-        onChange={vi.fn()}
-        placeholder="Select something"
-        ariaLabel="Test dropdown"
-      />
-    );
-
-    expect(screen.getByText('Select something')).toBeInTheDocument();
-  });
-
   it('toggles options list on click', () => {
     render(
       <Dropdown
@@ -33,6 +19,7 @@ describe('Dropdown component', () => {
       />
     );
 
+    expect(screen.getByText('Select something')).toBeInTheDocument();
     const trigger = screen.getByRole('button', { name: /test dropdown/i });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 

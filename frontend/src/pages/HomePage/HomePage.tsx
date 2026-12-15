@@ -104,6 +104,7 @@ export function HomePage() {
   useDocumentTitle('Tasks — BareDo');
   const location = useLocation();
   const user = authSignal.value.user;
+  const isAuthenticated = authSignal.value.isAuthenticated;
   const totalItems = paginationSignal.value.total_items;
   const deletingTask = deletingTaskSignal.value;
   const isFormModalOpen = isFormModalOpenSignal.value;
@@ -128,14 +129,14 @@ export function HomePage() {
   };
 
   useEffect(() => {
-    if (!user) {
+    if (!isAuthenticated) {
       return;
     }
     loadTasks();
     fetchPriorities();
     fetchTags();
     fetchTrashCount();
-  }, [user?.user_id]);
+  }, [isAuthenticated]);
 
   useTaskShortcuts();
 

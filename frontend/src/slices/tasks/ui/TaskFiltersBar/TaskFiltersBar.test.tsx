@@ -14,26 +14,20 @@ describe('TaskFiltersBar component', () => {
     };
   });
 
-  it('renders search bar and status, priority, and tag filter dropdowns', () => {
-    render(<TaskFiltersBar />);
-
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
-    expect(screen.getByLabelText('Filter by status')).toBeInTheDocument();
-    expect(screen.getByLabelText('Priority')).toBeInTheDocument();
-    expect(screen.getByLabelText('Filter by tag')).toBeInTheDocument();
-  });
-
   it('updates search query when input changes', () => {
     vi.useFakeTimers();
-    const setSearchSpy = vi.spyOn(taskState, 'setSearch').mockImplementation(() => {});
-    render(<TaskFiltersBar />);
+    try {
+      const setSearchSpy = vi.spyOn(taskState, 'setSearch').mockImplementation(() => {});
+      render(<TaskFiltersBar />);
 
-    const searchInput = screen.getByRole('searchbox');
-    fireEvent.input(searchInput, { target: { value: 'deploy' } });
+      const searchInput = screen.getByRole('searchbox');
+      fireEvent.input(searchInput, { target: { value: 'deploy' } });
 
-    vi.advanceTimersByTime(350);
-    expect(setSearchSpy).toHaveBeenCalledWith('deploy');
-    vi.useRealTimers();
+      vi.advanceTimersByTime(350);
+      expect(setSearchSpy).toHaveBeenCalledWith('deploy');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('updates status filter when status dropdown changes', () => {

@@ -4,7 +4,6 @@ import {
   isCommandPaletteOpenSignal,
   openCommandPalette,
 } from '@/slices/command-palette/command-palette.state.ts';
-import { prioritiesErrorSignal } from '@/slices/priorities/priorities.state.ts';
 import { tagsSignal } from '@/slices/tags/tags.state.ts';
 import {
   selectedTaskIdSignal,
@@ -32,15 +31,22 @@ describe('auth.state initAuth resilience', () => {
     logout();
   });
 
-  it('does not logout on network error', async () => {
-    vi.spyOn(authApi, 'me').mockRejectedValue(new Error('Failed to fetch'));
+  it('keeps session, stops loading, and warns on persistent network error', async () => {
+    const before = toastsSignal.value.length;
+    vi.spyOn(authApi, 'me').mockRejectedValue(new Error('Persistent network error'));
 
     await initAuth(2, 0);
 
+    expect(authApi.me).toHaveBeenCalledTimes(2);
     expect(authSignal.value.token).toBe('mock-token');
+    expect(authSignal.value.user).toBeNull();
     expect(authSignal.value.isAuthenticated).toBe(true);
     expect(authSignal.value.isLoading).toBe(false);
     expect(localStorage.getItem('access_token')).toBe('mock-token');
+    const toasts = toastsSignal.value.slice(before);
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]?.message).toBe('Could not load your session. Reload the page to try again.');
+    expect(toasts[0]?.type).toBe('warning');
   });
 
   it('logs out when server explicitly responds with 401 Unauthorized', async () => {
@@ -74,29 +80,6 @@ describe('auth.state initAuth resilience', () => {
     expect(authSignal.value.user).toEqual(mockUser);
     expect(authSignal.value.isAuthenticated).toBe(true);
     expect(authSignal.value.isLoading).toBe(false);
-  });
-
-  it('stops loading after exhausting retries on persistent network error', async () => {
-    vi.spyOn(authApi, 'me').mockRejectedValue(new Error('Persistent network error'));
-
-    await initAuth(2, 0);
-
-    expect(authApi.me).toHaveBeenCalledTimes(2);
-    expect(authSignal.value.user).toBeNull();
-    expect(authSignal.value.isLoading).toBe(false);
-    expect(authSignal.value.isAuthenticated).toBe(true);
-  });
-
-  it('shows a warning toast after exhausting retries', async () => {
-    const before = toastsSignal.value.length;
-    vi.spyOn(authApi, 'me').mockRejectedValue(new Error('Persistent network error'));
-
-    await initAuth(2, 0);
-
-    const toasts = toastsSignal.value.slice(before);
-    expect(toasts.length).toBe(1);
-    expect(toasts[0]?.message).toBe('Could not load your session. Reload the page to try again.');
-    expect(toasts[0]?.type).toBe('warning');
   });
 
   it('ignores concurrent initAuth calls while one is already in flight', async () => {
@@ -147,7 +130,6 @@ describe('auth.state initAuth resilience', () => {
     selectedTaskIdSignal.value = '7';
     viewingTaskSignal.value = sampleTask;
     openCommandPalette();
-    prioritiesErrorSignal.value = 'Priorities failed';
     trashPaginationSignal.value = {
       page: 3,
       per_page: 10,
@@ -164,7 +146,6 @@ describe('auth.state initAuth resilience', () => {
     expect(selectedTaskIdSignal.value).toBeNull();
     expect(viewingTaskSignal.value).toBeNull();
     expect(isCommandPaletteOpenSignal.value).toBe(false);
-    expect(prioritiesErrorSignal.value).toBeNull();
     expect(trashPaginationSignal.value).toEqual({
       page: 1,
       per_page: 10,

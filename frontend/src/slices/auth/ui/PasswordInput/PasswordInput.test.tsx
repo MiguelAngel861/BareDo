@@ -3,16 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { PasswordInput } from './PasswordInput.tsx';
 
 describe('PasswordInput component', () => {
-  it('renders input with type password initially and shows toggle button', () => {
-    render(<PasswordInput id="pwd" name="pwd" value="secret123" />);
-
-    const input = screen.getByDisplayValue('secret123');
-    expect(input).toHaveAttribute('type', 'password');
-
-    const toggleBtn = screen.getByRole('button', { name: 'Show password' });
-    expect(toggleBtn).toBeInTheDocument();
-  });
-
   it('toggles input type between password and text on button click', () => {
     render(<PasswordInput id="pwd" name="pwd" value="secret123" />);
 

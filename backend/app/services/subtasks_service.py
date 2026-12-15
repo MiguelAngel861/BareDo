@@ -12,19 +12,17 @@ class SubtasksService(BaseService):
     def repository_class(self) -> type[SubtasksRepository]:
         return SubtasksRepository
 
-    def _verify_task_ownership(self, session, task_id: int, user_id: int):
+    def _verify_task_ownership(self, session, task_id: int, user_id: int) -> None:
         tasks_repo = TasksRepository(session)
-        task = tasks_repo.get_active_by_id(task_id, user_id=user_id)
-        if not task:
+        if not tasks_repo.active_exists(task_id, user_id=user_id):
             raise NotFoundError("Task not found")
-        return task
 
     def get_task_subtasks(self, task_id: int, user_id: int) -> Sequence[Subtasks]:
         def _get(repo: SubtasksRepository) -> Sequence[Subtasks]:
             self._verify_task_ownership(repo.session, task_id, user_id)
             return repo.get_by_task_id(task_id)
 
-        return self._execute_in_transaction(_get)
+        return self._execute_read(_get)
 
     def create_subtask(self, task_id: int, subtask_data: dict, user_id: int) -> Subtasks:
         title = subtask_data["title"].strip()

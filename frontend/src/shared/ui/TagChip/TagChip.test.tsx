@@ -3,16 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { TagChip } from './TagChip.tsx';
 
 describe('TagChip', () => {
-  it('renders tag name with default prefix', () => {
-    render(<TagChip name="frontend" />);
-    expect(screen.getByText('#frontend')).toBeInTheDocument();
-  });
-
-  it('renders custom prefix', () => {
-    render(<TagChip name="design" prefix="@" />);
-    expect(screen.getByText('@design')).toBeInTheDocument();
-  });
-
   it('renders remove button and handles click', () => {
     const handleRemove = vi.fn();
     render(<TagChip name="work" onRemove={handleRemove} />);

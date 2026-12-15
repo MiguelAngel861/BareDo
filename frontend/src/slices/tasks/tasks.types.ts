@@ -1,11 +1,9 @@
-import type { z } from 'zod';
+import type { z } from 'zod/mini';
 import type {
   PaginationMetaSchema,
   SubtaskCreateSchema,
   SubtaskSchema,
-  SubtaskUpdateSchema,
   TaskCreateSchema,
-  TaskListParamsSchema,
   TaskListResponseSchema,
   TaskResponseSchema,
   TaskUpdateSchema,
@@ -16,8 +14,19 @@ export type TaskUpdate = z.infer<typeof TaskUpdateSchema>;
 export type Task = z.infer<typeof TaskResponseSchema>;
 export type Subtask = z.infer<typeof SubtaskSchema>;
 export type SubtaskCreate = z.infer<typeof SubtaskCreateSchema>;
-export type SubtaskUpdate = z.infer<typeof SubtaskUpdateSchema>;
-export type TaskListParams = z.infer<typeof TaskListParamsSchema>;
+export interface SubtaskUpdate {
+  title?: string | undefined;
+  completed?: boolean | undefined;
+}
+export interface TaskListParams {
+  page: number;
+  per_page: number;
+  title?: string | undefined;
+  completed?: boolean | undefined;
+  priority_id?: number | undefined;
+  sort?: string | undefined;
+  tag_ids?: number[] | undefined;
+}
 export type PaginationMeta = z.infer<typeof PaginationMetaSchema>;
 export type TaskListResponse = z.infer<typeof TaskListResponseSchema>;
 export type TaskId = string | number;

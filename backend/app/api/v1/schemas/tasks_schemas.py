@@ -1,13 +1,16 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.api.v1.schemas.subtasks_schemas import SubtaskBody, SubtaskCreate
 from app.api.v1.schemas.tags_schemas import TagBody
 
+TaskTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=40)]
+
 
 class TaskBase(BaseModel):
-    title: str = Field(min_length=5, max_length=40)
+    title: TaskTitle
     description: str = Field(default="", min_length=0, max_length=500)
     priority_id: int = Field(default=3, ge=1, le=5)
 
@@ -43,7 +46,7 @@ class TaskCreate(TaskBase):
     completed: bool = Field(default=False)
     due_date: datetime | None = None
     tag_ids: list[int] | None = Field(default=None, max_length=7)
-    subtasks: list[SubtaskCreate] | None = Field(default=None)
+    subtasks: list[SubtaskCreate] | None = Field(default=None, max_length=50)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -57,7 +60,7 @@ class TaskUpdate(TaskBase):
 
 
 class TaskPatch(BaseModel):
-    title: str | None = Field(default=None, min_length=5, max_length=40)
+    title: TaskTitle | None = None
     description: str | None = Field(default=None, min_length=0, max_length=500)
     completed: bool | None = None
     priority_id: int | None = Field(default=None, ge=1, le=5)
@@ -65,6 +68,13 @@ class TaskPatch(BaseModel):
     tag_ids: list[int] | None = Field(default=None, max_length=7)
 
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("title", "description", "completed", "priority_id")
+    @classmethod
+    def _reject_explicit_null(cls, v):
+        if v is None:
+            raise ValueError("Field cannot be null")
+        return v
 
 
 class TaskListQuery(BaseModel):
