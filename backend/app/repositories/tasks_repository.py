@@ -1,6 +1,6 @@
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import Select, delete, exists, func, select, update
 
-from app.models.tags import Tags
+from app.models.task_tags import TaskTags
 from app.models.tasks import Tasks
 from app.repositories.base import BaseRepository
 
@@ -41,9 +41,24 @@ class TasksRepository(BaseRepository[Tasks]):
 
         tag_ids = filters.get("tag_ids")
         if tag_ids:
-            stmt = stmt.where(Tasks.tags.any(Tags.tag_id.in_(tag_ids)))
+            stmt = stmt.where(
+                exists(
+                    select(1).where(
+                        TaskTags.task_id == Tasks.task_id,
+                        TaskTags.tag_id.in_(tag_ids),
+                    )
+                )
+            )
 
         return stmt
+
+    def active_exists(self, task_id: int, user_id: int) -> bool:
+        stmt = select(Tasks.task_id).where(
+            Tasks.task_id == task_id,
+            Tasks.user_id == user_id,
+            Tasks.deleted_at.is_(None),
+        )
+        return self.session.scalar(stmt) is not None
 
     def get_active_by_id(self, task_id: int, user_id: int) -> Tasks | None:
         stmt = select(Tasks).where(
@@ -62,11 +77,16 @@ class TasksRepository(BaseRepository[Tasks]):
         return self.session.scalar(stmt)
 
     def soft_delete(self, task_id: int, user_id: int) -> bool:
-        task = self.get_active_by_id(task_id, user_id)
-        if not task:
-            return False
-        task.deleted_at = func.now()
-        return True
+        stmt = (
+            update(Tasks)
+            .where(
+                Tasks.task_id == task_id,
+                Tasks.user_id == user_id,
+                Tasks.deleted_at.is_(None),
+            )
+            .values(deleted_at=func.now())
+        )
+        return self.session.execute(stmt).rowcount > 0
 
     def restore(self, task_id: int, user_id: int) -> Tasks | None:
         task = self.get_trash_by_id(task_id, user_id)
@@ -76,13 +96,12 @@ class TasksRepository(BaseRepository[Tasks]):
         return task
 
     def hard_delete(self, task_id: int, user_id: int) -> bool:
-        task = self.session.scalar(
-            select(Tasks).where(Tasks.task_id == task_id, Tasks.user_id == user_id)
+        stmt = delete(Tasks).where(
+            Tasks.task_id == task_id,
+            Tasks.user_id == user_id,
+            Tasks.deleted_at.is_not(None),
         )
-        if not task:
-            return False
-        self.session.delete(task)
-        return True
+        return self.session.execute(stmt).rowcount > 0
 
     def empty_trash(self, user_id: int) -> int:
         stmt = delete(Tasks).where(Tasks.user_id == user_id, Tasks.deleted_at.is_not(None))

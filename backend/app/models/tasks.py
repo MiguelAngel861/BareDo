@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String, false, func
+from sqlalchemy import ForeignKey, Index, String, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.extensions import Base
@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 class Tasks(Base):
     __tablename__ = "tasks"
+    __table_args__ = (Index("ix_tasks_user_deleted", "user_id", "deleted_at"),)
 
     task_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"), nullable=False, index=True)
