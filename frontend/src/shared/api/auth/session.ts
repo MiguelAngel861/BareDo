@@ -34,7 +34,9 @@ export function isAccessTokenExpired(): boolean {
     if (parts.length !== 3 || !parts[1]) {
       return true;
     }
-    const payload = JSON.parse(atob(parts[1]));
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded));
     // Considerar expirado si le quedan menos de 10 segundos para prevenir desincronizaciones de reloj
     const expiresAt = payload.exp * 1000 - 10000;
     return Date.now() >= expiresAt;

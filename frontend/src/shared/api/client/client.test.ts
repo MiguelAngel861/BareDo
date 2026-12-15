@@ -265,4 +265,35 @@ describe('apiClient', () => {
     );
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
+
+  it('retries GET requests on transient 503 responses before failing', async () => {
+    const validToken = `a.${btoa(JSON.stringify({ exp: 9999999999999, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', validToken);
+    configureApiAuth(() => validToken, vi.fn(), vi.fn(), vi.fn());
+
+    mockFetch.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    const result = await apiClient.get('tasks').json<{ ok: boolean }>();
+    expect(result).toEqual({ ok: true });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs out and aborts before sending request when access token is expired and refresh returns 401', async () => {
+    const onUnauthorized = vi.fn();
+    const expiredToken = `a.${btoa(JSON.stringify({ exp: 1000, sub: '1' }))}.c`;
+    localStorage.setItem('access_token', expiredToken);
+    localStorage.setItem('refresh_token', 'expired-rt');
+    configureApiAuth(() => localStorage.getItem('access_token'), onUnauthorized, vi.fn(), vi.fn());
+
+    mockFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+    await expect(apiClient.get('tasks').json()).rejects.toBeDefined();
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
 });

@@ -56,5 +56,14 @@ describe('auth session utilities', () => {
     const validPayload = btoa(JSON.stringify({ exp: futureExp }));
     localStorage.setItem('access_token', `header.${validPayload}.signature`);
     expect(isAccessTokenExpired()).toBe(false);
+
+    // Valid Base64URL token with '-' and '_' and no '=' padding
+    const base64UrlPayload = btoa(JSON.stringify({ exp: futureExp, note: '>>>???' }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    expect(base64UrlPayload).toMatch(/[-_]/);
+    localStorage.setItem('access_token', `header.${base64UrlPayload}.signature`);
+    expect(isAccessTokenExpired()).toBe(false);
   });
 });

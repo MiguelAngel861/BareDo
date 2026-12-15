@@ -37,7 +37,7 @@ const FRIENDLY_BY_CODE: Record<string, { title: string; message: string }> = {
   },
   CONFLICT: {
     title: 'Conflict',
-    message: 'Username already in use',
+    message: 'Resource already exists',
   },
   NOT_FOUND: {
     title: 'Not found',
@@ -46,6 +46,10 @@ const FRIENDLY_BY_CODE: Record<string, { title: string; message: string }> = {
   AUTHENTICATION_ERROR: {
     title: 'Authentication error',
     message: 'Invalid username or password',
+  },
+  RATE_LIMITED: {
+    title: 'Too many requests',
+    message: 'Too many requests. Please try again later',
   },
   INTERNAL_ERROR: {
     title: 'Internal error',
@@ -80,7 +84,9 @@ export function mapBackendError(error: ApiError): MappedError {
     }
   }
 
-  return { title: friendly.title, message: friendly.message, fieldErrors };
+  const message = error.code === 'CONFLICT' && error.message ? error.message : friendly.message;
+
+  return { title: friendly.title, message, fieldErrors };
 }
 
 export interface FriendlyError extends Error {
